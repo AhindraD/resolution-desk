@@ -6,7 +6,7 @@ import { Connection, Keypair, Transaction } from "@solana/web3.js";
 const signerPath = process.env.RD_TEST_SIGNER_PATH;
 test.skip(!signerPath, "Run the opt-in local operator wallet smoke");
 
-test("operator wallet signs local create and settle, visitor verifies the result", async ({ page, browser }) => {
+test("visitor sees pending, then verifies an intentionally opposite resolver settlement", async ({ page, browser }) => {
   test.setTimeout(100_000);
   const signer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(signerPath!, "utf8"))));
   const rpc = new Connection(process.env.RD_TEST_RPC_URL!, "finalized");
@@ -62,18 +62,27 @@ test("operator wallet signs local create and settle, visitor verifies the result
   const link = page.getByRole("link", { name: /^\/r\/[a-f0-9]{64}$/ });
   await expect(link).toBeVisible();
   const path = await link.getAttribute("href");
-  await page.getByRole("button", { name: "Settle NO", exact: true }).click();
-  await page.getByRole("button", { name: "Build & sign settle" }).click();
-  await expect(page.getByText(/Settled · sig/)).toBeVisible({ timeout: 35_000 });
-  expect(signatures).toBe(2);
-
   const visitor = await browser.newContext();
   try {
     const receipt = await visitor.newPage();
     await receipt.goto(new URL(path!, page.url()).toString());
     await receipt.getByRole("button", { name: "Recheck finalized evidence" }).click();
-    await expect(receipt.getByText("receipt digest MATCH", { exact: true })).toBeVisible();
-    await expect(receipt.getByText(/NO at finalized slot/)).toBeVisible();
+    const comparison = receipt.getByRole("region", { name: "Finalized evidence and settlement" });
+    await expect(comparison.getByRole("status").filter({ hasText: /^PENDING$/ })).toBeVisible();
+    await expect(comparison.getByText("Unsettled", { exact: true })).toBeVisible();
+    await expect(comparison.getByText(/NO at finalized slot/)).toBeVisible();
+
+    await page.getByRole("button", { name: "Settle YES", exact: true }).click();
+    await page.getByRole("button", { name: "Build & sign settle" }).click();
+    await expect(page.getByText(/Settled · sig/)).toBeVisible({ timeout: 35_000 });
+    expect(signatures).toBe(2);
+
+    await receipt.getByRole("button", { name: "Recheck finalized evidence" }).click();
+    await expect(comparison.getByRole("status").filter({ hasText: /^MISMATCH$/ })).toBeVisible();
+    await expect(comparison.getByRole("status").filter({ hasText: /^YES$/ })).toBeVisible();
+    await expect(comparison.getByText("receipt digest MATCH", { exact: true })).toBeVisible();
+    await expect(comparison.getByText(/NO at finalized slot/)).toBeVisible();
+    await expect(receipt).toHaveURL(new URL(path!, page.url()).toString());
   } finally {
     await visitor.close();
   }

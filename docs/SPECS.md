@@ -168,7 +168,7 @@ The evaluation route derives Market identity from the configured Resolution Desk
 
 For the unchanged-target path, both finalized target account contexts must be beyond cutoff. The latest recorded deployment must be no later than the verified creation slot. If the deployment is newer, the live collector requires positive transaction evidence or reports uncertainty. Signature paging does not establish historical absence.
 
-The wallet-free receipt recheck requests bounded RPC observations for the same rule and signature and runs anchor validation and evidence evaluation in the browser. It displays a second observation without changing the published receipt. A comparison requires the finalized Market to reference the published receipt digest. Demo settlement observations are displayed only for the golden demo receipt.
+The wallet-free receipt recheck requests bounded RPC observations for the same rule and signature and runs anchor validation and evidence evaluation in the browser. It displays a second observation without changing the published receipt. An open Market displays PENDING even when the published receipt already has a conclusive verdict. For a settled Market, MATCH or MISMATCH requires a comparable verdict and the published receipt digest to match the digest in the finalized Market. An unreadable settlement, unknown verdict, or digest mismatch displays UNVERIFIABLE. A digest mismatch is shown explicitly. Demo settlement observations are displayed only for the golden demo receipt.
 
 ### Settlement Comparator landing page
 

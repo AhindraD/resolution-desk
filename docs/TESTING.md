@@ -127,3 +127,7 @@ To exercise browser signing with a local test wallet, build with `NEXT_PUBLIC_SO
 ### Settlement Comparator landing page
 
 Build the production app and run `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e landing.spec.ts` to check the landing page at 390 and 1440 px. Chromium verifies the hero image loads, the layout stays within the viewport, keyboard users can reach the workflow, and the demo receipt links open the intended routes. The screenshots are saved under the corresponding Playwright test-results directories.
+
+### Browser settlement transitions
+
+The opt-in operator test publishes a receipt with an evidence verdict of NO for an unchanged target. A separate wallet-free visitor rechecks the live receipt and sees PENDING before settlement. The operator then intentionally signs YES on the disposable validator and the visitor rechecks the same receipt URL. The browser must show MISMATCH, the on-chain YES, the evidence NO, and a matching receipt digest. The scripted smoke separately checks the genuine matching path. This test uses a disposable local signer and the injected test wallet.

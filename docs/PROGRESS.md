@@ -261,6 +261,15 @@
 - Changed files: `README.md`, `docs/assets/{receipt-flow,system-architecture}.svg`, and four desktop/mobile landing and receipt WebP screenshots. The visual deliverables and evidence labels are also recorded in `docs/SPECS.md` and DEC-021 in `docs/DECISIONS.md`.
 - Verification: Captured the built app in Chromium on local port 3114 at 1440 × 900 and 390 × 920. Both routes loaded at both sizes with no browser console errors. `git diff --check` passed. README section anchors and repository file links resolved, and the SVG and WebP assets decoded and rendered. App and chain regressions are NOT APPLICABLE to this documentation slice.
 
+### CP-05 · Browser settlement transitions
+
+- Status: `VERIFIED` for the browser settlement transitions. Baseline: `f35176a`.
+- Requirements: RD-03, RD-04, RD-05.
+- Changed files: `apps/web/e2e/operator-signing.spec.ts`, `docs/SPECS.md`, `docs/TESTING.md`, and this ledger.
+- Local targeted check: `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` exited 0. Both Chromium tests passed. A separate wallet-free visitor saw PENDING, then MISMATCH on the same receipt after the resolver intentionally signed YES against evidence NO. The receipt digest still matched. The independent scripted smoke verified the genuine matching path.
+- Evidence: `test-output/local-market.dVOzFm`. Finalized scripted create `3ogLtpA26dAKfra87qCsYAmTRQRKz3x8rvCvkxxzq7WAbJcKsXtDStQsW6cowu8TXdk8DnzXbZw6BEvqNvUQsnXB`, settle `3Uir2ZHeFstxnxhUpT8omtJPopjtx2qYyAoYeXeryGCvTq4DAkw9jS9PyNzfGgt1bgr9WTGqiRidsUsXvKQdz5Dy`, receipt `c58b0f71c442b4c68c9148998179a8f5d09b065812f0483d5da1bc5569a42565`.
+- Cumulative: `pnpm lint`, `pnpm typecheck`, `git diff --check`, `pnpm test:unit` (70), `pnpm test:integration` (2), and `CI=1 RD_PLAYWRIGHT_PORT=3115 pnpm test:e2e` (6 passed, 2 gated) passed. Devnet NOT RUN.
+
 ## Next action
 
-Finish the remaining CP-05 UI cases and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.
+Exercise the receipt-digest-mismatch browser case and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.
