@@ -316,6 +316,14 @@
 - PASS: deployed both 144,920-byte SBPF v3 programs from scratch on a disposable local validator with a distinct local payer and `--max-len 144920`. An initial check queried finalized state too soon and was retried with a bounded finality wait. Both executable Loader-v3 accounts were then visible at finalized commitment.
 - Local deploy signatures: Desk `265WbGiwaCkwSgUvooSiHeDBj7Q66gD6K26Fe8K4HWp8BJJZsWXPYGouHkzWig7DKNhT3zmrpNhzW14w2NCZbmJB`, target `3bRZeb1gqXCt8XNVZZtMzT6TNvrduLDmz2Qds16WHCebc6JDkEk6Rpz6KHd5fYSPFHrwRSsA2eCJgBEaRrQhABmd`. Local artifacts: `test-output/devnet-deploy-dry-run.I9jBs1`. Devnet deploy: NOT RUN, awaiting test SOL.
 
+### CP-06 · Funded devnet deployment attempt
+
+- Status: `IN_PROGRESS`. Baseline: `6fe3cb7`. Requirements: RD-01, RD-05, RD-06.
+- PASS: `solana --url https://api.devnet.solana.com --commitment finalized balance 8pQhmSXNs21c1jn8GFbR1WPmVHFE2EUTefa4myAopEze` reported 3 devnet SOL before submission. The dedicated keypair had mode 600. Cluster genesis and both deployment identities matched, and a finalized account read found both program IDs absent before the attempt.
+- FAIL: The Resolution Desk `solana program deploy --use-rpc` attempt did not report a signature or success. Public devnet RPC returned HTTP 429 for status checks. Stopped the stalled retry process, retaining the upload buffer signer for recovery. No target deployment was attempted.
+- Evidence: `test-output/devnet-deploy.OvlbG7`. Public Ankr devnet required an API key. After cooldown, public devnet RPC confirmed at finalized slot 530937913 that both program accounts remained absent. The payer had 2.626305525 devnet SOL. The Loader-v3 buffer `BFhx1Ann8r32Ktae283prvRHQDvt1rSfiHkxbt9qayQo` held 0.373614475 devnet SOL. A read-only comparison found 48,921 bytes different from the local 144,920-byte ELF. The buffer is partial and reusable with the retained signer. Signed market rehearsal NOT RUN.
+- Before retrying, read the finalized Resolution Desk program and saved buffer on a devnet endpoint with available capacity. If the program already finalized, verify its authority and continue with the target. If a compatible buffer exists, resume using that same buffer signer.
+
 ## Next action
 
-CP-06: Fund the dedicated signer with devnet test SOL, deploy both programs, then run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
+CP-06: Resume the existing partial buffer through a devnet RPC with enough write capacity, verify finalized deployment, then deploy the target and run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
