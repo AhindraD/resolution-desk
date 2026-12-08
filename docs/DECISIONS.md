@@ -171,6 +171,7 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
 - Animate the existing artwork with CSS perspective, a scanner pass, and a brief match pulse. A one-shot sequence keeps the page readable while showing the evidence comparison in motion. CSS media queries preserve the same content for visitors who prefer reduced motion.
+- Use native disclosure panels for the longer walkthrough. Independent panels let readers compare stages side by side in the same flow. CSS animates height and opacity where supported, and native toggling provides the fallback. Keep the matching and staged mismatch examples together at the end.
 
 ## DEC-021 · Lead with the receipt disagreement
 

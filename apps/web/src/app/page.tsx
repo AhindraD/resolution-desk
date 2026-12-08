@@ -5,9 +5,30 @@ import artwork from "./settlement-comparator.webp";
 import styles from "./settlement-comparator.module.css";
 
 const steps = [
-  ["Commit the rule", "Anchor the market rule on Solana before the opening slot."],
-  ["Collect evidence", "Check finalized program state and upgrade transactions after cutoff."],
-  ["Compare settlement", "Re-run the receipt and compare its verdict with the resolver’s on-chain outcome."],
+  {
+    phase: "Before opening",
+    title: "Commit the rule",
+    detail: "The operator anchors the upgrade window, target program, and resolver on Solana. The receipt carries the original rule so anyone can hash it and check the on-chain commitment.",
+    fields: [["Rule", "Program upgrade in window"], ["Commitment", "Market PDA + rule hash"]],
+  },
+  {
+    phase: "After cutoff",
+    title: "Collect finalized evidence",
+    detail: "The verifier checks the target program and its ProgramData account. When the latest deploy slot cannot answer the question, it searches finalized transaction history. Missing coverage can leave the verdict inconclusive.",
+    fields: [["Window", "Opening < upgrade ≤ cutoff"], ["Evidence", "Program state + transactions"]],
+  },
+  {
+    phase: "Receipt publication",
+    title: "Re-run the receipt",
+    detail: "The receipt packages the rule, verdict, and evidence references. Open it in a browser to recompute the receipt digest and run the evidence checks again without connecting a wallet.",
+    fields: [["Digest", "Canonical JSON + SHA-256"], ["Access", "Public and wallet-free"]],
+  },
+  {
+    phase: "Settlement",
+    title: "Compare both outcomes",
+    detail: "The designated resolver records the venue outcome. The verifier reads that record separately and shows whether it agrees with the evidence. The staged mismatch receipt shows what happens when the outcomes disagree.",
+    fields: [["Evidence verdict", "YES"], ["Staged resolver outcome", "NO"]],
+  },
 ] as const;
 
 export default function HomePage() {
@@ -54,15 +75,52 @@ export default function HomePage() {
         </section>
 
         <section className={styles.workflow} id="how-it-works" aria-labelledby="workflow-title">
-          <h2 id="workflow-title">How it works</h2>
-          <ol>
-            {steps.map(([label, detail]) => (
-              <li key={label}>
-                <h3>{label}</h3>
-                <p>{detail}</p>
+          <header className={styles.workflowIntro}>
+            <h2 id="workflow-title">How it works</h2>
+            <p>Follow a market from its first rule commitment to the final settlement comparison.</p>
+          </header>
+          <ol className={styles.steps}>
+            {steps.map(({ phase, title, detail, fields }, index) => (
+              <li key={title}>
+                <details open={index === 0}>
+                  <summary>
+                    <span className={styles.stepTitle}>
+                      <span className={styles.phase}>{phase}</span>
+                      <span>{title}</span>
+                    </span>
+                    <span className={styles.expandMark} aria-hidden="true" />
+                  </summary>
+                  <div className={styles.stepBody}>
+                    <p>{detail}</p>
+                    <dl>
+                      {fields.map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd>{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </div>
+                </details>
               </li>
             ))}
           </ol>
+        </section>
+
+        <section className={styles.examples} aria-labelledby="examples-title">
+          <h2 id="examples-title">Read the two outcomes</h2>
+          <div className={styles.exampleGrid}>
+            <Link href="/r/demo" className={styles.matchExample}>
+              <strong>Match</strong>
+              <span>Evidence YES <span aria-hidden="true">/</span> Settlement YES</span>
+              <span>Open example receipt <span aria-hidden="true">↗</span></span>
+            </Link>
+            <Link href="/r/demo-mismatch" className={styles.mismatchExample}>
+              <strong>Staged mismatch</strong>
+              <span>Evidence YES <span aria-hidden="true">/</span> Settlement NO</span>
+              <span>Open staged receipt <span aria-hidden="true">↗</span></span>
+            </Link>
+          </div>
         </section>
       </div>
     </main>

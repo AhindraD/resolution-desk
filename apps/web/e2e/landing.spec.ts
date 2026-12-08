@@ -32,6 +32,32 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/#how-it-works$/);
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
 
+    const receiptPanel = page.locator("details").filter({ hasText: "Re-run the receipt" });
+    const receiptToggle = receiptPanel.locator("summary");
+    const receiptField = receiptPanel.getByText("Canonical JSON + SHA-256");
+    await expect(receiptField).toBeHidden();
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await expect.poll(() => receiptPanel.evaluate(
+      (panel) => getComputedStyle(panel, "::details-content").transitionProperty,
+    )).toContain("block-size");
+    await receiptToggle.focus();
+    await receiptToggle.press("Enter");
+    await expect(receiptField).toBeVisible();
+    await expect(page.getByText("Market PDA + rule hash")).toBeVisible();
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.screenshot({ path: info.outputPath("walkthrough.png"), fullPage: true });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect.poll(() => receiptPanel.evaluate(
+      (panel) => getComputedStyle(panel, "::details-content").transitionDuration,
+    )).toBe("0s");
+    await receiptToggle.click();
+    await expect(receiptField).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const examples = page.getByRole("region", { name: "Read the two outcomes" });
+    await expect(examples.getByRole("link", { name: /Open example receipt/ })).toHaveAttribute("href", "/r/demo");
+    await expect(examples.getByRole("link", { name: /Open staged receipt/ })).toHaveAttribute("href", "/r/demo-mismatch");
+
     await page.getByRole("link", { name: "Verify a receipt" }).click();
     await expect(page).toHaveURL(/\/r\/demo$/);
     await expect(page.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();

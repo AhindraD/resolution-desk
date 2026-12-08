@@ -243,6 +243,14 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Expandable landing walkthrough
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `7a6de2c`, clean worktree. Requirement: RD-05.
+- Updated the landing markup and styles, Chromium checks, and living docs. Added four independent animated disclosures and two example receipt cards.
+- PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), and `pnpm test:integration` (2 tests).
+- PASS (exit 0): `CI=1 RD_PLAYWRIGHT_PORT=3121 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (2 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3121 pnpm test:e2e` (6 passed, 2 live tests gated). Reviewed desktop and mobile expanded layouts from `apps/web/test-results/landing-Settlement-Comparator-landing-page-at-*/walkthrough.png`.
+- Next: resume CP-06 devnet rehearsal when the deploy path is ready.
+
 ### CP-05 · Animated Settlement Comparator
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `29d4281`, clean worktree. Requirement: RD-05.

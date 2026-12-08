@@ -176,6 +176,8 @@ The landing hero introduces wallet-free settlement verification with the headlin
 
 On page entry, the comparator artwork settles into place in perspective, an amber scan crosses the plates, and the visible demo MATCH indicator pulses mint. The sequence runs once and uses static content when reduced motion is enabled. The result is a labeled example.
 
+The walkthrough expands four native disclosure panels for rule commitment, finalized evidence, receipt replay, and settlement comparison. The rule panel starts open. Visitors can keep multiple panels open and toggle each by keyboard or pointer. Reduced motion disables the expansion transition. The section ends with matching and staged mismatch receipt cards.
+
 ### Judge-facing README
 
 The README opens with the labeled disagreement between demo evidence YES and resolver NO, then links to the matching receipt and the disposable-validator rehearsal. It embeds the Settlement Comparator cover and mark, the four-step receipt flow and system architecture as SVG images, and four actual Chromium captures: the landing page and staged mismatch receipt at desktop (1440 × 900) and mobile (390 × 920). Accompanying text describes both diagrams and covers the exclusive opening boundary, finalized evidence, canonical receipt hashing, and settlement authority. The quick start, test commands, and limits distinguish demo, recorded, local-validator, and pending devnet evidence.
