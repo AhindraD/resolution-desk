@@ -67,3 +67,15 @@ export {
   type ParsedProgramAccount,
   type ParsedProgramDataAccount,
 } from "./loader/v3.js";
+export {
+  UPGRADEABLE_LOADER_IX,
+  base64ToBytes,
+  bytesToBase64,
+  decodeUpgradeableLoaderInstruction,
+  encodeLoaderInstructionTag,
+  matchQualifyingUpgrade,
+  type DecodedLoaderInstruction,
+  type NormalizedInstruction,
+  type QualifyingUpgradeMatch,
+  type UpgradeableLoaderIxName,
+} from "./loader/upgrade_ix.js";
