@@ -15,6 +15,7 @@
     "test:e2e": "pnpm --filter @resolution-desk/web test:e2e",
     "test:program": "bash scripts/test-program.sh",
     "test:local-smoke": "bash scripts/local-market-smoke.sh",
+    "test:local-upgrade-smoke": "bash scripts/local-upgrade-smoke.sh",
     "build": "pnpm --filter @resolution-desk/verifier build && pnpm --filter @resolution-desk/web build",
     "dev": "pnpm --filter @resolution-desk/web dev",
     "start": "pnpm --filter @resolution-desk/web start"

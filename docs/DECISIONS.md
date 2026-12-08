@@ -137,6 +137,15 @@ Record material choices with context, options, rationale, consequences, and veri
 - Consequences: Smoke proves instruction codecs and account lifecycle without runtime deploy. Upgrade-authority demos that need redeploy still need a compatible deploy toolchain.
 - Verification: `pnpm test:local-smoke` create + settle signatures recorded in PROGRESS.
 
+## DEC-017 · DEMO-01 Upgrade ix blocked; state NO + LiteSVM cover the gap
+
+- Date: 2026-12-08
+- Context: Runtime deploy/upgrade still fails on Agave 4.4.2 with the same SBPF gate; genesis `--bpf-program` disables upgrades.
+- Options: Block CP-05; ship partial demo evidence paths; wait on toolchain.
+- Decision: Keep DEMO-01 Upgrade-ix as an open gate (`test:local-upgrade-smoke` exits 3). Prove (1) live RPC evidence **NO** for unchanged genesis target via extended `test:local-smoke`, and (2) LiteSVM `in_window_programdata_slot_then_settle` for create→in-window slot→settle shape. JSON-RPC reader + `/api/verify/evaluate` enable operator evidence runs when RPC is configured.
+- Consequences: Judges see honest NO vs staged MISMATCH; full Upgrade signature DEMO-01 awaits SBPF pairing.
+- Verification: local-smoke verdict NO; LiteSVM 8 tests; evaluate route unit-covered via reader tests.
+
 ## DEC-015 · Digest-keyed receipt store; staged mismatch via labeled route
 
 - Date: 2026-12-08

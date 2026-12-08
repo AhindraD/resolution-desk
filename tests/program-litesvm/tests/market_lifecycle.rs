@@ -337,3 +337,33 @@ fn clock_sysvar_is_observable_after_warp() {
     svm.warp_to_slot(before + 42);
     assert_eq!(svm.get_sysvar::<Clock>().slot, before + 42);
 }
+
+/// DEMO-01-shaped lifecycle: create before S, simulate an in-window deploy slot
+/// update on ProgramData, then settle after C. Full Loader Upgrade ix against a
+/// disposable validator remains gated by SBPF toolchain pairing.
+#[test]
+fn in_window_programdata_slot_then_settle() {
+    let mut env = setup_env();
+    env.svm.warp_to_slot(100);
+    send_create_market(&mut env, 7, 200, 300, 50, None).expect("create");
+
+    env.svm.warp_to_slot(250);
+    set_programdata_slot(&mut env.svm, env.target_program, 250);
+
+    let programdata = env
+        .svm
+        .get_account(&env.target_programdata)
+        .expect("programdata");
+    let metadata_len = UpgradeableLoaderState::size_of_programdata_metadata();
+    let metadata =
+        UpgradeableLoaderState::deserialize(&programdata.data[..metadata_len]).unwrap();
+    match metadata {
+        UpgradeableLoaderState::ProgramData { slot, .. } => assert_eq!(slot, 250),
+        other => panic!("expected ProgramData, got {other:?}"),
+    }
+
+    env.svm.warp_to_slot(301);
+    env.svm.expire_blockhash();
+    let market = market_pda(&env.operator.pubkey(), 7);
+    send_settle_with(&mut env.svm, &env.resolver, market, true).expect("settle");
+}

@@ -6,9 +6,8 @@ import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 
-const require = createRequire(
-  resolve(dirname(fileURLToPath(import.meta.url)), "../apps/web/package.json"),
-);
+const here = dirname(fileURLToPath(import.meta.url));
+const require = createRequire(resolve(here, "../apps/web/package.json"));
 const {
   Connection,
   Keypair,
@@ -57,6 +56,7 @@ function parseArgs(argv) {
     receiptHash:
       "dfa8f235d1c04109db767f351101661b63ce994bc4e1eaca5fea6dba3db020dd",
     windowSlots: "8",
+    genesis: null,
   };
   for (let i = 0; i < argv.length; i += 1) {
     const key = argv[i];
@@ -178,4 +178,120 @@ const settleSig = await sendAndConfirmTransaction(
   { commitment: "confirmed" },
 );
 console.log("settle", settleSig);
+
+if (!args.genesis) {
+  console.error("missing --genesis for evidence evaluation");
+  process.exit(2);
+}
+
+const verifierPath = resolve(here, "../packages/verifier/dist/index.js");
+const {
+  collectAndEvaluateProgramUpgrade,
+  parseRuleV1,
+  parseGetAccountInfoResult,
+  parseGetGenesisHashResult,
+  parseGetSignaturesForAddressResult,
+  parseGetSlotResult,
+  parseGetTransactionResult,
+  unwrapJsonRpcResult,
+} = await import(verifierPath);
+
+const operatorB58 = operator.publicKey.toBase58();
+const rule = parseRuleV1({
+  version: 1,
+  market_type: "program_upgrade_in_window",
+  market: {
+    id: args.marketId,
+    operator: operatorB58,
+    resolver: operatorB58,
+    program_id: PROGRAM_ID.toBase58(),
+    address: market.toBase58(),
+  },
+  network: { cluster: "local", genesis_hash: args.genesis },
+  target: { program: args.target, programdata: args.programdata },
+  window: {
+    start_slot: startSlot.toString(),
+    end_slot: endSlot.toString(),
+  },
+  predicate: "loader_v3_successful_upgrade_v1",
+  evidence_policy: "finalized_loader_v3_v1",
+  fallback: { on_inconclusive: "manual_review" },
+});
+
+let rpcId = 1;
+async function rpcCall(method, params) {
+  const res = await fetch(args.rpc, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }),
+  });
+  return unwrapJsonRpcResult(await res.json());
+}
+
+const reader = {
+  getGenesisHash: async () =>
+    parseGetGenesisHashResult(await rpcCall("getGenesisHash", [])),
+  getSlot: async (commitment = "finalized") =>
+    parseGetSlotResult(await rpcCall("getSlot", [{ commitment }])),
+  getAccountInfo: async (address, commitment = "finalized") =>
+    parseGetAccountInfoResult(
+      await rpcCall("getAccountInfo", [
+        address,
+        { encoding: "base64", commitment },
+      ]),
+    ),
+  getSignaturesForAddress: async (address, options = {}) =>
+    parseGetSignaturesForAddressResult(
+      await rpcCall("getSignaturesForAddress", [
+        address,
+        {
+          commitment: options.commitment ?? "finalized",
+          limit: options.limit ?? 100,
+          ...(options.before ? { before: options.before } : {}),
+        },
+      ]),
+    ),
+  getTransaction: async (signature, options = {}) =>
+    parseGetTransactionResult(
+      await rpcCall("getTransaction", [
+        signature,
+        {
+          encoding: "json",
+          commitment: options.commitment ?? "finalized",
+          maxSupportedTransactionVersion:
+            options.maxSupportedTransactionVersion ?? 0,
+        },
+      ]),
+    ),
+};
+
+const evaluation = await collectAndEvaluateProgramUpgrade({
+  rpc: reader,
+  rule,
+  expectedGenesisHash: args.genesis,
+  anchorPreWindow: true,
+});
+
+console.log(
+  JSON.stringify(
+    {
+      verdict: evaluation.verdict,
+      checks: evaluation.checks.map((c) => ({
+        id: c.id,
+        status: c.status,
+        reason: c.reason,
+      })),
+    },
+    null,
+    2,
+  ),
+);
+
+// Genesis-loaded target keeps deploy slot 0 (≤ S) → state-backed NO (DEMO-05 shape).
+// DEMO-01 Upgrade-ix path stays open until runtime deploy/SBPF pairing works.
+if (evaluation.verdict !== "NO") {
+  console.error(`expected NO (unchanged target), got ${evaluation.verdict}`);
+  process.exit(1);
+}
+
 console.log("OK");

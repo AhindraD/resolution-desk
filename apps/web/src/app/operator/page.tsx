@@ -32,6 +32,12 @@ export default function OperatorPage() {
   const [publish, setPublish] = useState<PublishState>({ status: "idle" });
   const [createState, setCreateState] = useState<TxState>({ status: "idle" });
   const [settleState, setSettleState] = useState<TxState>({ status: "idle" });
+  const [evaluateState, setEvaluateState] = useState<
+    | { status: "idle" }
+    | { status: "progress" }
+    | { status: "ready"; verdict: string; detail: string }
+    | { status: "error"; message: string }
+  >({ status: "idle" });
 
   const [resolver, setResolver] = useState("");
   const [targetProgram, setTargetProgram] = useState("");
@@ -401,6 +407,93 @@ export default function OperatorPage() {
               {publish.path}
             </Link>
           </p>
+        ) : null}
+      </section>
+
+      <section className="desk-panel space-y-4 p-5">
+        <h2 className="font-display text-xl font-semibold">2b. Evaluate evidence</h2>
+        <p className="text-sm text-[var(--ink-muted)]">
+          Runs the shared collector against server RPC for the form&apos;s target
+          and window. Requires configured Solana env.
+        </p>
+        <button
+          type="button"
+          className="desk-btn desk-btn-ghost"
+          disabled={evaluateState.status === "progress"}
+          onClick={() => {
+            void (async () => {
+              setEvaluateState({ status: "progress" });
+              try {
+                const operatorPk =
+                  publicKey?.toBase58() ?? golden.rule.market.operator;
+                const rule = {
+                  ...golden.rule,
+                  market: {
+                    ...golden.rule.market,
+                    operator: operatorPk,
+                    resolver: resolver || operatorPk,
+                    address: marketAddress || golden.rule.market.address,
+                    id: marketId,
+                  },
+                  target: {
+                    program: targetProgram || golden.rule.target.program,
+                    programdata:
+                      targetProgramdata || golden.rule.target.programdata,
+                  },
+                  window: {
+                    start_slot: startSlot,
+                    end_slot: endSlot,
+                  },
+                };
+                const response = await fetch("/api/verify/evaluate", {
+                  method: "POST",
+                  headers: { "content-type": "application/json" },
+                  body: JSON.stringify({ rule, anchorPreWindow: true }),
+                });
+                const body = (await response.json()) as {
+                  ok: boolean;
+                  error?: string;
+                  evaluation?: { verdict: string; checks: unknown[] };
+                };
+                if (!response.ok || !body.ok || !body.evaluation) {
+                  setEvaluateState({
+                    status: "error",
+                    message:
+                      body.error ?? `evaluate failed (${response.status})`,
+                  });
+                  return;
+                }
+                setEvaluateState({
+                  status: "ready",
+                  verdict: body.evaluation.verdict,
+                  detail: JSON.stringify(body.evaluation.checks),
+                });
+              } catch (error) {
+                setEvaluateState({
+                  status: "error",
+                  message:
+                    error instanceof Error ? error.message : String(error),
+                });
+              }
+            })();
+          }}
+        >
+          {evaluateState.status === "progress"
+            ? "Evaluating…"
+            : "Evaluate against RPC"}
+        </button>
+        {evaluateState.status === "error" ? (
+          <p role="alert" className="font-mono text-sm text-[var(--danger)]">
+            {evaluateState.message}
+          </p>
+        ) : null}
+        {evaluateState.status === "ready" ? (
+          <div className="space-y-2">
+            <StatusChip label={evaluateState.verdict} />
+            <p className="font-mono text-xs text-[var(--ink-muted)] break-all">
+              {evaluateState.detail}
+            </p>
+          </div>
         ) : null}
       </section>
 

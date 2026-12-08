@@ -87,6 +87,7 @@ node "$ROOT/scripts/local-market-smoke.mjs" \
   --rpc "$RPC" \
   --operator "$OPERATOR_KP" \
   --target "$TARGET_PROGRAM" \
-  --programdata "$PROGRAMDATA"
+  --programdata "$PROGRAMDATA" \
+  --genesis "$GENESIS"
 
 echo "local-market-smoke PASS"

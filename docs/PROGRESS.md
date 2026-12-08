@@ -208,6 +208,25 @@
 - Notes: Runtime `solana program deploy` hits SBPF feature gates on Agave 4.1.2; smoke loads `.so` via validator `--bpf-program`. LiteSVM still uses `anchor build --arch v0`.
 - Next action: Wire receipt page to read market settlement; optional in-window upgrade demo on validator
 
+### CP-05 · Evidence evaluate + DEMO-05 local smoke
+
+- Status: `VERIFIED` for JSON-RPC evaluate + unchanged-target **NO**; DEMO-01 Upgrade ix `BLOCKED` (DEC-017)
+- Requirement IDs: `RD-02`, `RD-05` (partial)
+- Changed files:
+  - `apps/web/src/lib/desk/json-rpc-reader.ts` (+ tests)
+  - `apps/web/src/app/api/verify/evaluate/route.ts`
+  - operator Evaluate control
+  - `scripts/local-market-smoke.*` evidence step
+  - LiteSVM `in_window_programdata_slot_then_settle`
+  - docs DEC-017
+- Exact commands, exit codes, test counts:
+  - `pnpm test:unit` → **66 passed** — PASS
+  - `pnpm test:program` → **8 passed** — PASS
+  - `pnpm test:local-smoke` → exit 0, verdict **NO** — PASS
+  - `pnpm test:local-upgrade-smoke` → exit 3 BLOCKED — recorded
+  - `pnpm test:e2e` → **4 passed** — PASS
+- Next action: CP-06 prep / resolve SBPF pairing for DEMO-01 Upgrade ix
+
 ## Next action
 
-**CP-05 continued**: Receipt page live settlement observation from Market PDA; then CP-06 prep.
+**CP-06 prep** or unblock DEMO-01 Upgrade ix (Agave ↔ platform-tools SBPF pairing).

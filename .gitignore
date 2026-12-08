@@ -21,6 +21,7 @@ target/
 .anchor/
 test-ledger/
 .test-ledger-smoke/
+.test-ledger-upgrade/
 target/deploy/smoke-target-keypair.json
 **/*.so
 programs/**/target/
