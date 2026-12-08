@@ -13,6 +13,10 @@ fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
+if [[ "${RD_TEST_POSTGRES_READY:-0}" != 1 ]]; then
+  exec bash "$ROOT/scripts/with-test-postgres.sh" bash "$ROOT/scripts/local-market-smoke.sh" "$@"
+fi
+
 RPC_PORT="${RD_LOCAL_RPC_PORT:-8899}"
 APP_PORT="${RD_PLAYWRIGHT_PORT:-3100}"
 RPC="http://127.0.0.1:$RPC_PORT"
@@ -92,7 +96,7 @@ echo "programdata=$PROGRAMDATA"
 
 export SOLANA_RPC_URL="$RPC" SOLANA_CLUSTER=local SOLANA_GENESIS_HASH="$GENESIS"
 unset SOLANA_ARCHIVE_RPC_URL
-export RECEIPT_DB_PATH="$RUN_DIR/receipts.sqlite" RD_PLAYWRIGHT_PORT="$APP_PORT" RD_LOCAL_ARTIFACTS="$RUN_DIR"
+export RD_PLAYWRIGHT_PORT="$APP_PORT" RD_LOCAL_ARTIFACTS="$RUN_DIR"
 (
   cd "$ROOT/apps/web"
   exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$APP_PORT"

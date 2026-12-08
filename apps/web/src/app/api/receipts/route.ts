@@ -11,8 +11,15 @@ import {
 export const runtime = "nodejs";
 
 export async function GET() {
-  const digests = listReceiptDigests(50);
-  return NextResponse.json({ ok: true, digests });
+  try {
+    const digests = await listReceiptDigests(50);
+    return NextResponse.json({ ok: true, digests });
+  } catch {
+    return NextResponse.json(
+      { ok: false, code: "RECEIPT_STORAGE_UNAVAILABLE" },
+      { status: 503 },
+    );
+  }
 }
 
 export async function POST(request: Request) {

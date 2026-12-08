@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { DEMO_RECEIPT_ID, buildDemoEnvelope } from "@/lib/demo-receipt";
-import { getReceiptByDigest, publishReceipt } from "@/lib/receipt-store";
+import { getReceiptByDigest } from "@/lib/receipt-store";
 
 export const runtime = "nodejs";
 
@@ -14,8 +14,6 @@ export async function GET(_request: Request, context: RouteContext) {
 
   if (id === DEMO_RECEIPT_ID) {
     const envelope = buildDemoEnvelope("MATCH");
-    // Ensure the golden digest is also present for share-by-hash demos.
-    await publishReceipt(envelope);
     return NextResponse.json({
       ok: true,
       id: DEMO_RECEIPT_ID,
@@ -37,7 +35,18 @@ export async function GET(_request: Request, context: RouteContext) {
     });
   }
 
-  const stored = getReceiptByDigest(id);
+  try {
+    return await lookupReceipt(id);
+  } catch {
+    return NextResponse.json(
+      { ok: false, code: "RECEIPT_STORAGE_UNAVAILABLE" },
+      { status: 503 },
+    );
+  }
+}
+
+async function lookupReceipt(id: string) {
+  const stored = await getReceiptByDigest(id);
   if (!stored) {
     return NextResponse.json(
       { ok: false, code: "NOT_FOUND", error: "Receipt not found" },

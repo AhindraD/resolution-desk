@@ -1,5 +1,5 @@
 import { DEMO_RECEIPT_ID, buildDemoEnvelope } from "@/lib/demo-receipt";
-import { getReceiptByDigest, publishReceipt } from "@/lib/receipt-store";
+import { getReceiptByDigest } from "@/lib/receipt-store";
 import { ReceiptView } from "@/components/ReceiptView";
 
 export const runtime = "nodejs";
@@ -13,7 +13,6 @@ export default async function ReceiptPage({ params }: PageProps) {
 
   if (id === DEMO_RECEIPT_ID) {
     const envelope = buildDemoEnvelope("MATCH");
-    await publishReceipt(envelope);
     return <ReceiptView id={id} envelope={envelope} />;
   }
 
@@ -29,7 +28,19 @@ export default async function ReceiptPage({ params }: PageProps) {
     );
   }
 
-  const stored = getReceiptByDigest(id);
+  const result = await getReceiptByDigest(id).then(
+    (stored) => ({ stored, unavailable: false }),
+    () => ({ stored: null, unavailable: true }),
+  );
+  if (result.unavailable) {
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <h1 className="font-display text-3xl font-semibold">Receipt storage unavailable</h1>
+        <p className="mt-3 text-[var(--ink-muted)]">Please retry shortly.</p>
+      </main>
+    );
+  }
+  const { stored } = result;
   if (!stored) {
     return (
       <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">

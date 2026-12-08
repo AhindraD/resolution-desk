@@ -1,6 +1,4 @@
-import { mkdirSync } from "node:fs";
-import { dirname, isAbsolute, join } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { asc, desc, eq } from "drizzle-orm";
 
 import {
   type ReceiptEnvelopeV1,
@@ -9,143 +7,71 @@ import {
   parseReceiptEnvelopeV1,
 } from "@resolution-desk/verifier";
 
+import { getReceiptDb, type ReceiptDb } from "./db/client";
+import { receipts } from "./db/schema";
+
 export type StoredReceipt = {
   digest: string;
   envelope: ReceiptEnvelopeV1;
   created_at: string;
 };
 
-type ReceiptRow = {
-  digest: string;
-  envelope_json: string;
-  created_at: string;
-};
-
-let cached: { path: string; db: DatabaseSync } | null = null;
-
-function resolveDbPath(raw: string | undefined): string {
-  const value = (raw ?? "./data/receipts.sqlite").trim();
-  if (value === ":memory:") {
-    return ":memory:";
-  }
-  if (isAbsolute(value)) {
-    return value;
-  }
-  // Keep relative paths under ./data so Turbopack tracing stays scoped.
-  const normalized = value.replace(/^\.\/?/, "");
-  const underData = normalized.startsWith("data/")
-    ? normalized.slice("data/".length)
-    : normalized;
-  return join(process.cwd(), "data", underData);
-}
-
-function openDatabase(path: string): DatabaseSync {
-  if (path !== ":memory:") {
-    mkdirSync(dirname(path), { recursive: true });
-  }
-  const db = new DatabaseSync(path);
-  db.exec(`
-    CREATE TABLE IF NOT EXISTS receipts (
-      digest TEXT PRIMARY KEY NOT NULL,
-      envelope_json TEXT NOT NULL,
-      created_at TEXT NOT NULL
-    );
-  `);
-  return db;
-}
-
-export function getReceiptDb(pathOverride?: string): DatabaseSync {
-  const path = resolveDbPath(pathOverride ?? process.env.RECEIPT_DB_PATH);
-  if (cached && cached.path === path) {
-    return cached.db;
-  }
-  if (cached && cached.path === ":memory:" && path === ":memory:") {
-    return cached.db;
-  }
-  const db = openDatabase(path);
-  cached = { path, db };
-  return db;
-}
-
-/** Test helper: force a fresh in-memory database. */
-export function resetReceiptDbForTests(): DatabaseSync {
-  cached = null;
-  process.env.RECEIPT_DB_PATH = ":memory:";
-  return getReceiptDb(":memory:");
-}
-
 export class ReceiptStoreError extends Error {
-  readonly code: "INVALID_ENVELOPE" | "DIGEST_MISMATCH";
-
-  constructor(code: "INVALID_ENVELOPE" | "DIGEST_MISMATCH", message: string) {
+  constructor(
+    readonly code: "INVALID_ENVELOPE" | "DIGEST_MISMATCH",
+    message: string,
+  ) {
     super(message);
     this.name = "ReceiptStoreError";
-    this.code = code;
   }
 }
 
-export async function publishReceipt(
-  envelopeInput: unknown,
-  options?: { db?: DatabaseSync },
-): Promise<StoredReceipt> {
+export async function validateReceiptForStorage(input: unknown): Promise<ReceiptEnvelopeV1> {
   let envelope: ReceiptEnvelopeV1;
   try {
-    envelope = parseReceiptEnvelopeV1(envelopeInput);
+    envelope = parseReceiptEnvelopeV1(input);
   } catch (error) {
     throw new ReceiptStoreError(
       "INVALID_ENVELOPE",
       error instanceof Error ? error.message : "Invalid receipt envelope",
     );
   }
-
-  const computed = await hashReceiptCore(envelope.receipt_core);
-  if (computed !== envelope.receipt_hash ||
-      await hashRule(envelope.receipt_core.rule) !== envelope.receipt_core.rule_hash) {
-    throw new ReceiptStoreError(
-      "DIGEST_MISMATCH",
-      "Receipt digest or committed rule digest does not match",
-    );
+  const core = envelope.receipt_core;
+  if (
+    await hashReceiptCore(core) !== envelope.receipt_hash ||
+    await hashRule(core.rule) !== core.rule_hash
+  ) {
+    throw new ReceiptStoreError("DIGEST_MISMATCH", "Receipt digest or committed rule digest does not match");
   }
+  return envelope;
+}
 
-  const digest = envelope.receipt_hash;
+export async function publishReceipt(input: unknown, options?: { db?: ReceiptDb }): Promise<StoredReceipt> {
+  const envelope = await validateReceiptForStorage(input);
   const db = options?.db ?? getReceiptDb();
-  const created_at = new Date().toISOString();
+  const digest = envelope.receipt_hash;
 
-  db.prepare(
-    "INSERT INTO receipts (digest, envelope_json, created_at) VALUES (?, ?, ?) ON CONFLICT(digest) DO NOTHING",
-  ).run(digest, JSON.stringify(envelope), created_at);
-  const stored = getReceiptByDigest(digest, { db });
+  await db.insert(receipts).values({ digest, envelope }).onConflictDoNothing({ target: receipts.digest });
+  const stored = await getReceiptByDigest(digest, { db });
   if (!stored) throw new Error("Published receipt could not be read");
   return stored;
 }
 
-export function getReceiptByDigest(
-  digest: string,
-  options?: { db?: DatabaseSync },
-): StoredReceipt | null {
+export async function getReceiptByDigest(digest: string, options?: { db?: ReceiptDb }): Promise<StoredReceipt | null> {
+  if (!/^[0-9a-f]{64}$/.test(digest)) return null;
   const db = options?.db ?? getReceiptDb();
-  const row = db
-    .prepare("SELECT digest, envelope_json, created_at FROM receipts WHERE digest = ?")
-    .get(digest) as ReceiptRow | undefined;
-  if (!row) {
-    return null;
-  }
+  const [row] = await db.select().from(receipts).where(eq(receipts.digest, digest)).limit(1);
+  if (!row) return null;
   return {
     digest: row.digest,
-    envelope: parseReceiptEnvelopeV1(JSON.parse(row.envelope_json) as unknown),
-    created_at: row.created_at,
+    envelope: parseReceiptEnvelopeV1(row.envelope),
+    created_at: row.createdAt.toISOString(),
   };
 }
 
-export function listReceiptDigests(
-  limit = 50,
-  options?: { db?: DatabaseSync },
-): string[] {
+export async function listReceiptDigests(limit = 50, options?: { db?: ReceiptDb }): Promise<string[]> {
   const db = options?.db ?? getReceiptDb();
-  const rows = db
-    .prepare(
-      "SELECT digest FROM receipts ORDER BY created_at DESC LIMIT ?",
-    )
-    .all(limit) as Array<{ digest: string }>;
+  const rows = await db.select({ digest: receipts.digest }).from(receipts)
+    .orderBy(desc(receipts.createdAt), asc(receipts.digest)).limit(limit);
   return rows.map((row) => row.digest);
 }
