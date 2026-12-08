@@ -1,6 +1,7 @@
-import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
+import mark from "./icon.png";
 import { FeatureStory } from "./feature-story";
 import styles from "./landing-story.module.css";
 
@@ -16,24 +17,21 @@ const audiences = [
     description: "Commit the rule up front and hand readers a receipt they can replay after settlement.",
     href: "/operator",
     action: "Open operator",
-    pixels: ["0001111000", "0012222100", "0123333210", "0123223210", "0123333210", "0012222100", "0001221000", "0001221000", "0012222100", "0111111110"],
-    palette: ["#642d59", "#de8a62", "#ffdab0"],
+    object: "rule",
   },
   {
     title: "Market readers",
     description: "Check a verdict and the resolver's outcome in your browser, without connecting a wallet.",
     href: "/r/demo",
     action: "Verify a receipt",
-    pixels: ["0000000000", "0001111000", "0012222100", "0123333210", "1233223321", "1233233321", "0123333210", "0012222100", "0001111000", "0000000000"],
-    palette: ["#3f3478", "#9872ec", "#e7ccff"],
+    object: "receipt",
   },
   {
     title: "Reviewers and builders",
     description: "Inspect the evidence trail, reproduce the checks, and see how incomplete history is handled.",
     href: "https://github.com/AhindraD/resolution-desk/blob/main/docs/SPECS.md",
     action: "Read the verification spec",
-    pixels: ["0011110000", "0122221000", "1233332100", "1231132100", "1231132100", "1233332100", "0122222210", "0011112221", "0000001221", "0000000110"],
-    palette: ["#205957", "#48ad8e", "#a9f7ce"],
+    object: "replay",
   },
 ] as const;
 
@@ -47,14 +45,25 @@ const matrix = [
 
 const repository = "https://github.com/AhindraD/resolution-desk";
 
-function pixelStyle(pixels: readonly string[], palette: readonly string[]): CSSProperties {
-  const shadows = pixels.flatMap((row, y) =>
-    [...row].flatMap((pixel, x) => pixel === "0" ? [] : [
-      `calc(var(--pixel) * ${x}) calc(var(--pixel) * ${y}) ${palette[Number(pixel) - 1]}`,
-    ]),
-  );
-  return { boxShadow: shadows.join(", ") };
-}
+const hackathon = "https://hackathons.solana.com/hackathons/perps-and-prediction-markets";
+const sponsors = [
+  ["Spark", "PREDICT pm-AMM bounty", "https://justspark.fun/"],
+  ["OrbitFlare", "Participant RPC", "https://orbitflare.com/"],
+  ["Helius", "Participant RPC", "https://www.helius.dev/"],
+] as const;
+
+const resources = [
+  ["Solana Playground", "https://playground.solana.com/"],
+  ["PREDICT pm-AMM docs", "https://predict-pm-amm.dev/"],
+  ["OrbitFlare docs", "https://docs.orbitflare.com/"],
+  ["Helius docs", "https://www.helius.dev/docs"],
+] as const;
+
+const footerGroups = [
+  ["Product", [["◈", "Example receipt", "/r/demo"], ["▦", "Operator console", "/operator"]]],
+  ["Documentation", [["⌨", "Source and setup", repository], ["▤", "Verification spec", `${repository}/blob/main/docs/SPECS.md`], ["☑", "Testing guide", `${repository}/blob/main/docs/TESTING.md`]]],
+  ["Ecosystem", [["◇", "Solana", "https://solana.com/"], ["⚓", "Anchor", "https://www.anchor-lang.com/"], ["↗", "Hackathon event", hackathon]]],
+] as const;
 
 function comparisonValue(value: boolean | string) {
   if (typeof value === "string") return value;
@@ -90,10 +99,10 @@ export function LandingStory() {
       <section className={styles.section} aria-labelledby="audience-title">
         <div className={styles.intro}><h2 id="audience-title">Who it’s for</h2></div>
         <div className={styles.audiences}>
-          {audiences.map(({ title, description, href, action, pixels, palette }) => (
+          {audiences.map(({ title, description, href, action, object }) => (
             <article key={title}>
-              <div className={styles.pixelStage} style={{ "--pixel-glow": palette[0] } as CSSProperties} aria-hidden="true">
-                <div className={styles.pixelArt}><span style={pixelStyle(pixels, palette)} /></div>
+              <div className={styles.objectBay} data-object={object} aria-hidden="true">
+                <div className={styles.objectParts}><span /><span /><span /><span /></div>
               </div>
               <div className={styles.audienceCopy}>
                 <h3>{title}</h3>
@@ -132,29 +141,52 @@ export function LandingStory() {
         </div>
       </section>
 
+      <section className={styles.section} aria-labelledby="credits-title">
+        <div className={styles.intro}>
+          <h2 id="credits-title">Hackathon sponsors</h2>
+          <p>From the Solana Perps and Prediction Markets hackathon.</p>
+        </div>
+        <div className={styles.sponsors}>
+          {sponsors.map(([name, role, href]) => (
+            <a key={name} href={href}><strong>{name}</strong><span>{role}</span><span aria-hidden="true">↗</span></a>
+          ))}
+        </div>
+        <div className={styles.resources}>
+          <h3>Hackathon resources</h3>
+          <ul>
+            {resources.map(([name, href]) => <li key={name}><a href={href}>{name} <span aria-hidden="true">↗</span></a></li>)}
+          </ul>
+        </div>
+      </section>
+
       <footer className={styles.footer}>
         <div className={styles.closing}>
-          <h2>See where the outcomes diverge.</h2>
-          <Link href="/r/demo-mismatch">Open the staged mismatch <span aria-hidden="true">↗</span></Link>
+          <div>
+            <h2>Make the result stand up to a recheck.</h2>
+            <p>Share one receipt for the rule, the evidence, and what actually settled.</p>
+            <div className={styles.closingLinks}>
+              <Link href="/r/demo">Verify an example <span aria-hidden="true">↗</span></Link>
+              <Link href="/r/demo-mismatch">Open the staged mismatch <span aria-hidden="true">↗</span></Link>
+            </div>
+          </div>
+          <div className={styles.brandStage} aria-hidden="true">
+            <span /><span /><span />
+            <Image src={mark} alt="" sizes="180px" />
+          </div>
         </div>
-        <nav className={styles.footerLinks} aria-label="Footer">
-          <div>
-            <h3>Resolution Desk</h3>
-            <Link href="/r/demo">Example receipt</Link>
-            <Link href="/operator">Operator console</Link>
-          </div>
-          <div>
-            <h3>Docs</h3>
-            <a href={repository}>Source and setup</a>
-            <a href={`${repository}/blob/main/docs/SPECS.md`}>Verification spec</a>
-            <a href={`${repository}/blob/main/docs/TESTING.md`}>Testing guide</a>
-          </div>
-          <div>
-            <h3>Ecosystem</h3>
-            <a href="https://solana.com/">Solana</a>
-            <a href="https://www.anchor-lang.com/">Anchor</a>
-          </div>
-        </nav>
+        <div className={styles.footerBase}>
+          <Link href="/" className={styles.footerBrand}><Image src={mark} alt="" width={36} height={36} />Resolution Desk</Link>
+          <nav className={styles.footerLinks} aria-label="Footer">
+            {footerGroups.map(([heading, links]) => (
+              <div key={heading}>
+                <h3>{heading}</h3>
+                {links.map(([icon, label, href]) => (
+                  <Link key={label} href={href}><span aria-hidden="true">{icon}</span>{label}</Link>
+                ))}
+              </div>
+            ))}
+          </nav>
+        </div>
       </footer>
     </div>
   );

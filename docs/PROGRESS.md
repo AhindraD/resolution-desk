@@ -243,6 +243,14 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Scroll narrative and hackathon credits
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `4c7548b`. Requirement: RD-05.
+- The diagram stays pinned as four stable chapters scroll, with continuous forward and reverse blending and a reduced-motion snap. Swapped pixel art for assembling verification components. Added an animated closing mark, icon links, and event sponsor and resource credits. Refined hero contact with shorter physics steps, searing spark trails, and rising vapor.
+- PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), and `pnpm test:integration` (2 tests).
+- PASS (exit 0): `CI=1 RD_PLAYWRIGHT_PORT=3127 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (2 tests) and `CI=1 RD_PLAYWRIGHT_PORT=3127 pnpm test:e2e` (6 passed, 2 live tests gated). Reviewed the pinned diagram in Chromium motion frames and the full landing capture. Browser captures: `apps/web/test-results/landing-Settlement-Comparator-landing-page-at-*/landing-story.png`.
+- Next: resume CP-06 devnet rehearsal when the deploy path is ready.
+
 ### CP-05 · Landing product story
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `3f6cce8`. Requirement: RD-05.

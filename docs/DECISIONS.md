@@ -170,8 +170,8 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - Selected the Settlement Comparator concept for the public landing page. The two engraved graphite plates show the relationship between evidence and settlement. An amber seam, violet reflections, and a mint demo result establish the visual hierarchy.
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
-- Draw the metal faces and contact lighting in Canvas 2D. A one-axis spring and a damped bounce fit the parallel plates, and impact speed drives the spark burst. Use the original artwork when the canvas is unavailable.
-- Pair stable feature controls with illustrations that update on selection. This keeps the story accessible by keyboard and gives each comparison stage time to be read. Use original pixel art to distinguish entry points for operators, readers, and reviewers. Compare generic verification workflows against supported capabilities. Credit documented tooling in the footer and reserve sponsorship wording for confirmed relationships.
+- Draw the metal faces and contact lighting in Canvas 2D. A one-axis spring and damped bounce fit the parallel plates. Short simulation substeps make contact consistent, and impact speed drives the spark trails and vapor. Use the original artwork when the canvas is unavailable.
+- Keep the chapter layout stable and use chapter positions to blend the pinned diagram. All descriptions stay readable, and reduced motion uses discrete diagram changes. Animate plate fragments and the brand mark on view timelines where supported. Use the event listing to attribute sponsors and resources at the hackathon level.
 
 ## DEC-021 · Lead with the receipt disagreement
 

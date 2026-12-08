@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef } from "react";
 
 import styles from "./landing-story.module.css";
 
@@ -51,36 +51,94 @@ const diagrams = {
 } as const;
 
 export function FeatureStory() {
-  const [active, setActive] = useState<(typeof features)[number]["id"]>("rule");
-  const diagram = diagrams[active];
+  const storyRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const story = storyRef.current;
+    if (!story) return;
+    const chapters = [...story.querySelectorAll<HTMLElement>("article")];
+    const diagrams = [...story.querySelectorAll<HTMLElement>("figure")];
+    const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    function paint() {
+      frame = 0;
+      const focalLine = window.innerHeight * 0.62;
+      const centers = chapters.map((chapter) => {
+        const bounds = chapter.getBoundingClientRect();
+        return bounds.top + bounds.height / 2;
+      });
+      const next = centers.findIndex((center) => center >= focalLine);
+      const high = next < 0 ? centers.length - 1 : next;
+      const low = Math.max(0, high - 1);
+      const start = centers[low] ?? focalLine;
+      const end = centers[high] ?? start;
+      const progress = end === start ? 0 : (focalLine - start) / (end - start);
+      const blend = Math.min(1, Math.max(0, (progress - 0.22) / 0.56));
+      const eased = blend * blend * (3 - 2 * blend);
+      const stage = eased < 0.5 ? low : high;
+
+      chapters.forEach((chapter, index) => chapter.toggleAttribute("data-current", stage === index));
+      diagrams.forEach((diagram, index) => {
+        const weight = motion.matches || low === high
+          ? Number(stage === index)
+          : index === low ? 1 - eased : index === high ? eased : 0;
+        diagram.style.opacity = String(weight);
+        diagram.style.setProperty("--label-opacity", String(Math.max(0, (weight - 0.52) / 0.48)));
+        diagram.style.transform = motion.matches
+          ? "none"
+          : `translateY(${(index - low - eased) * 13}px) scale(${0.97 + weight * 0.03})`;
+        diagram.toggleAttribute("data-current", stage === index);
+      });
+    }
+
+    function schedule() {
+      if (!frame) frame = requestAnimationFrame(paint);
+    }
+
+    const size = new ResizeObserver(schedule);
+    size.observe(story);
+    window.addEventListener("scroll", schedule, { passive: true });
+    motion.addEventListener("change", schedule);
+    schedule();
+    return () => {
+      size.disconnect();
+      window.removeEventListener("scroll", schedule);
+      motion.removeEventListener("change", schedule);
+      cancelAnimationFrame(frame);
+    };
+  }, []);
 
   return (
-    <div className={styles.featureLayout}>
-      <div className={styles.instrument} id="feature-diagram" aria-live="polite" aria-atomic="true">
-        <figure key={active} className={styles.diagram} data-stage={active}>
-          <figcaption>
-            <span>{diagram.caption}</span>
-            <strong>{diagram.title}</strong>
-          </figcaption>
-          <div className={styles.trace} aria-hidden="true"><span /><span /><span /></div>
-          <dl className={styles.diagramPoints}>
-            {diagram.points.map(([value, label]) => (
-              <div key={label}>
-                <dt>{label}</dt>
-                <dd>{value}</dd>
-              </div>
-            ))}
-          </dl>
-        </figure>
+    <div className={styles.featureLayout} ref={storyRef}>
+      <div className={styles.instrument} aria-hidden="true">
+        {features.map(({ id }, index) => {
+          const diagram = diagrams[id];
+          return (
+            <figure key={id} className={styles.diagram} data-stage={id} data-current={index === 0 ? "" : undefined}>
+              <figcaption>
+                <span>{diagram.caption}</span>
+                <strong>{diagram.title}</strong>
+              </figcaption>
+              <div className={styles.trace}><span /><span /><span /></div>
+              <dl className={styles.diagramPoints}>
+                {diagram.points.map(([value, label]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </figure>
+          );
+        })}
       </div>
-      <div className={styles.featureChoices} role="group" aria-label="Verification stages">
-        {features.map(({ id, title, detail }) => (
-          <div className={styles.featureChoice} key={id}>
-            <button type="button" aria-pressed={active === id} aria-controls="feature-diagram" onClick={() => setActive(id)}>
-              {title}<span aria-hidden="true">{active === id ? "−" : "+"}</span>
-            </button>
-            {active === id && <p>{detail}</p>}
-          </div>
+      <div className={styles.chapters}>
+        {features.map(({ id, title, detail }, index) => (
+          <article key={id} data-current={index === 0 ? "" : undefined}>
+            <h3>{title}</h3>
+            <p>{detail}</p>
+          </article>
         ))}
       </div>
     </div>

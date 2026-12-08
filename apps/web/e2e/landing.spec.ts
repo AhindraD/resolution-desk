@@ -46,22 +46,35 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "The settlement is visible. Is the proof?" })).toBeVisible();
-    const feature = page.getByRole("group", { name: "Verification stages" });
-    const diagram = page.locator("#feature-diagram");
-    await expect(diagram.getByText("Rule commitment and market window")).toBeVisible();
-    const cases = [
-      ["Follow the finalized evidence", "Finalized upgrade inside the window", "Incomplete history"],
-      ["Replay a wallet-free receipt", "Receipt verification inputs", "Readers can recompute the digest"],
-      ["Compare the two outcomes", "Evidence YES versus settlement NO", "A disagreement stays visible"],
-    ];
-    for (const [buttonName = "", chartName = "", copy = ""] of cases) {
-      const button = feature.getByRole("button", { name: buttonName });
-      await button.focus();
-      await button.press("Enter");
-      await expect(button).toHaveAttribute("aria-pressed", "true");
-      await expect(diagram.getByText(chartName)).toBeVisible();
-      await expect(feature.getByText(copy, { exact: false })).toBeVisible();
-    }
+    const workflowSection = page.locator("#how-it-works");
+    const chapters = workflowSection.locator("article");
+    const instrument = workflowSection.locator("figure").first().locator("..");
+    const diagrams = instrument.locator("figure");
+    await expect(chapters).toHaveCount(4);
+    const scrollToChapter = async (index: number) => {
+      await chapters.nth(index).evaluate((chapter) => {
+        const bounds = chapter.getBoundingClientRect();
+        window.scrollTo({
+          top: bounds.top + window.scrollY + bounds.height / 2 - window.innerHeight * 0.62,
+          behavior: "instant",
+        });
+      });
+    };
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await scrollToChapter(1);
+    await expect(diagrams.nth(1)).toHaveAttribute("data-current", "");
+    const pinnedTop = (await instrument.boundingBox())?.y ?? 0;
+    await scrollToChapter(2);
+    await expect(diagrams.nth(2)).toHaveAttribute("data-current", "");
+    expect(Math.abs(((await instrument.boundingBox())?.y ?? 0) - pinnedTop)).toBeLessThan(3);
+    await scrollToChapter(3);
+    await expect(diagrams.nth(3)).toHaveAttribute("data-current", "");
+    await expect(chapters.nth(3)).toContainText("A disagreement stays visible");
+    await scrollToChapter(1);
+    await expect(diagrams.nth(1)).toHaveAttribute("data-current", "");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(diagrams.nth(1)).toHaveCSS("transform", "none");
+
     await expect(page.getByRole("heading", { name: "Market operators" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Reviewers and builders" })).toBeVisible();
     const comparisonTable = page.getByRole("table");
@@ -71,6 +84,10 @@ for (const width of [390, 1440]) {
     expect(await tableFrame.evaluate((frame) => frame.scrollWidth)).toBeLessThanOrEqual(
       await tableFrame.evaluate((frame) => frame.clientWidth),
     );
+    const sponsors = page.getByRole("region", { name: "Hackathon sponsors" });
+    await expect(sponsors.getByRole("link", { name: /Spark/ })).toHaveAttribute("href", "https://justspark.fun/");
+    await expect(sponsors.getByRole("link", { name: /OrbitFlare docs/ })).toBeVisible();
+    await expect(sponsors.getByRole("link", { name: "Solana Playground" })).toBeVisible();
     const footer = page.getByRole("navigation", { name: "Footer" });
     await expect(footer.getByRole("link", { name: "Testing guide" })).toHaveAttribute("href", /docs\/TESTING\.md$/);
     await expect(footer.getByRole("link", { name: "Solana" })).toBeVisible();
