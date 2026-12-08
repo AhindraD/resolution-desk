@@ -99,3 +99,20 @@ export {
   type RpcTransactionMeta,
   type SolanaRpcReader,
 } from "./rpc/types.js";
+export {
+  evaluateProgramUpgradeEvidence,
+  type CoverageEvidence,
+  type CoverageGap,
+  type EvaluateEvidenceInput,
+  type EvaluateEvidenceResult,
+  type EvidenceCheck,
+  type EvidenceCheckStatus,
+  type EvidenceReference,
+  type EvidenceVerdict,
+  type QualifyingUpgradeEvidence,
+  type TargetStateEvidence,
+} from "./evidence/evaluate.js";
+export {
+  scanTransactionForUpgrades,
+  type ScannedUpgrade,
+} from "./evidence/scan_transaction.js";
