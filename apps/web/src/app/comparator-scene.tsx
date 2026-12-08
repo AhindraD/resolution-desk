@@ -86,33 +86,68 @@ function render(ctx: CanvasRenderingContext2D, gap: number, light: number, impac
 
   plate(ctx, -1, gap, light);
   plate(ctx, 1, gap, light);
-  if (impactAge >= 0.65) return;
+  if (impactAge >= 1.45) return;
 
   ctx.save();
   ctx.translate(528, 305);
   ctx.rotate(-0.13);
-  const intensity = (1 - impactAge / 0.65) * force;
+  ctx.globalCompositeOperation = "screen";
+
+  // Hot vapor expands away from the seam, curls upward and dissipates.
+  const vapor = Math.sin(Math.PI * Math.min(1, impactAge / 1.45)) * force;
+  for (let plume = 0; plume < 17; plume++) {
+    const spread = plume * 73 % 523 - 262;
+    const drift = Math.sin(plume * 2.7 + impactAge * 4) * impactAge * 31;
+    const x = spread + drift + light * 21 * impactAge;
+    const y = -(31 + plume % 7 * 13) * impactAge;
+    const radius = 9 + impactAge * (33 + plume % 4 * 13);
+    const cloud = ctx.createRadialGradient(x, y, 0, x, y, radius);
+    cloud.addColorStop(0, plume % 4 === 0 ? "#ffd0a090" : "#a775ef65");
+    cloud.addColorStop(0.55, "#74529140");
+    cloud.addColorStop(1, "#0000");
+    ctx.globalAlpha = vapor * (0.16 + plume % 4 * 0.045);
+    ctx.fillStyle = cloud;
+    ctx.fillRect(x - radius, y - radius, radius * 2, radius * 2);
+  }
+
+  const intensity = Math.exp(-impactAge * 5) * force;
   ctx.globalAlpha = intensity;
   const seam = ctx.createLinearGradient(-315, 0, 310, 0);
   seam.addColorStop(0, "#a776ff00");
-  seam.addColorStop(0.48, "#fff0c4");
+  seam.addColorStop(0.42, "#ffa55d");
+  seam.addColorStop(0.66, "#fff0c4");
   seam.addColorStop(1, "#ffa25c00");
   ctx.fillStyle = seam;
   ctx.shadowColor = "#ffab65";
-  ctx.shadowBlur = 22;
+  ctx.shadowBlur = 24;
   ctx.fillRect(-315, -2, 625, 4);
   ctx.shadowBlur = 0;
 
-  for (let particle = 0; particle < 18; particle++) {
+  for (let particle = 0; particle < 36; particle++) {
     const direction = particle % 2 ? 1 : -1;
-    const speed = 26 + particle % 6 * 21;
-    const x = (particle * 67 % 565) - 280 + impactAge * speed * direction;
-    const y = direction * speed * impactAge + 100 * impactAge ** 2;
-    ctx.strokeStyle = particle % 3 === 0 ? "#ba9cff" : "#ffd39b";
-    ctx.lineWidth = 1.5;
+    const life = 0.32 + (particle % 9) * 0.068;
+    if (impactAge >= life) continue;
+    const speed = 35 + particle % 7 * 21;
+    const startX = (particle * 67 % 565) - 280;
+    const travel = (time: number) => {
+      const drag = (1 - Math.exp(-time * 2.5)) / 2.5;
+      return [
+        startX + drag * speed * direction * 1.6,
+        -drag * speed * (0.4 + particle % 5 * 0.23) + 108 * time ** 2,
+      ] as const;
+    };
+    const [x, y] = travel(impactAge);
+    const [tailX, tailY] = travel(Math.max(0, impactAge - 0.075));
+    const streak = ctx.createLinearGradient(tailX, tailY, x, y);
+    streak.addColorStop(0, "#f8763200");
+    streak.addColorStop(0.7, particle % 6 === 0 ? "#bd9dff" : "#ff9250");
+    streak.addColorStop(1, "#fff4ce");
+    ctx.globalAlpha = (1 - impactAge / life) * force;
+    ctx.strokeStyle = streak;
+    ctx.lineWidth = 0.75 + particle % 5 * 0.31;
     ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x - direction * (5 + speed * 0.05), y - direction * 4);
+    ctx.moveTo(tailX, tailY);
+    ctx.lineTo(x, y);
     ctx.stroke();
   }
   ctx.restore();
@@ -137,7 +172,7 @@ export function ComparatorScene() {
     let targetGap = -0.045;
     let light = 0;
     let lightTarget = 0;
-    let impactAge = 1;
+    let impactAge = 2;
     let force = 0;
     let collisions = 0;
 
@@ -163,26 +198,30 @@ export function ComparatorScene() {
       const dt = Math.min(0.032, Math.max(0.001, (now - previous) / 1000));
       previous = now;
       light += (lightTarget - light) * (1 - Math.exp(-7 * dt));
-      const acceleration = (targetGap - gap) * 32 - velocity * 5.6;
-      velocity += acceleration * dt;
-      gap += velocity * dt;
-      impactAge += dt;
+      // Integrate at short substeps so contact behaves consistently across frame rates.
+      const steps = Math.ceil(dt * 120);
+      const step = dt / steps;
+      for (let iteration = 0; iteration < steps; iteration++) {
+        velocity += ((targetGap - gap) * 31 - velocity * 6.1) * step;
+        gap += velocity * step;
+        impactAge += step;
 
-      if (gap < 0) {
-        if (velocity < -0.34) {
-          force = Math.min(1, -velocity * 0.65);
-          impactAge = 0;
-          collisions++;
+        if (gap < 0) {
+          if (velocity < -0.34) {
+            force = Math.min(1, -velocity * 0.68);
+            impactAge = 0;
+            collisions++;
+          }
+          gap = 0;
+          velocity = -velocity * 0.27;
         }
-        gap = 0;
-        velocity = -velocity * 0.32;
       }
       paint();
 
       const moving = gap > 0.003 || targetGap > 0;
       const unsettled = Math.abs(velocity) > 0.01 && moving;
       if (unsettled || (moving && Math.abs(gap - Math.max(0, targetGap)) > 0.003)
-        || Math.abs(light - lightTarget) > 0.003 || impactAge < 0.65) {
+        || Math.abs(light - lightTarget) > 0.003 || impactAge < 1.45) {
         frame = requestAnimationFrame(tick);
       }
     }
@@ -221,7 +260,7 @@ export function ComparatorScene() {
       frame = 0;
       gap = velocity = light = lightTarget = 0;
       targetGap = -0.045;
-      impactAge = 1;
+      impactAge = 2;
       paint();
     };
 
