@@ -79,3 +79,23 @@ export {
   type QualifyingUpgradeMatch,
   type UpgradeableLoaderIxName,
 } from "./loader/upgrade_ix.js";
+export {
+  parseGetAccountInfoResult,
+  parseGetGenesisHashResult,
+  parseGetSignaturesForAddressResult,
+  parseGetSlotResult,
+  parseGetTransactionResult,
+  unwrapJsonRpcResult,
+} from "./rpc/parse.js";
+export {
+  RpcReaderError,
+  type Commitment,
+  type RpcAccountData,
+  type RpcAccountInfo,
+  type RpcFailureKind,
+  type RpcSignatureInfo,
+  type RpcTransaction,
+  type RpcTransactionInstruction,
+  type RpcTransactionMeta,
+  type SolanaRpcReader,
+} from "./rpc/types.js";
