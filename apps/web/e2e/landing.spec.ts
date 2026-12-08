@@ -58,6 +58,39 @@ for (const width of [390, 1440]) {
     await expect(examples.getByRole("link", { name: /Open example receipt/ })).toHaveAttribute("href", "/r/demo");
     await expect(examples.getByRole("link", { name: /Open staged receipt/ })).toHaveAttribute("href", "/r/demo-mismatch");
 
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.goto("/");
+    const runningEffects = await page.locator("figure").evaluate((figure) =>
+      figure.getAnimations({ subtree: true }).map((animation) =>
+        animation instanceof CSSAnimation ? animation.animationName : "",
+      ),
+    );
+    expect(runningEffects.filter((name) => name.includes("close-plate"))).toHaveLength(2);
+    expect(runningEffects.filter((name) => name.includes("fly-spark"))).toHaveLength(6);
+
+    const panels = page.locator("#how-it-works details");
+    const scrollToStep = async (index: number) => {
+      await panels.first().evaluate((panel, step) => {
+        const top = panel.getBoundingClientRect().top + window.scrollY;
+        const stride = Math.min(180, window.innerHeight * 0.22);
+        window.scrollTo({ top: top - window.innerHeight * 0.68 + stride * (step + 0.3), behavior: "instant" });
+      }, index);
+    };
+    await scrollToStep(2);
+    await expect(panels.nth(2)).toHaveAttribute("open", "");
+    await expect(panels.first()).not.toHaveAttribute("open", "");
+    await scrollToStep(1);
+    await expect(panels.nth(1)).toHaveAttribute("open", "");
+    await expect(panels.nth(2)).not.toHaveAttribute("open", "");
+    await scrollToStep(3);
+    await expect(panels.nth(3)).toHaveAttribute("open", "");
+    await expect(panels.nth(1)).not.toHaveAttribute("open", "");
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await scrollToStep(0);
+    await expect(panels.nth(3)).toHaveAttribute("open", "");
+    await expect(panels.first()).not.toHaveAttribute("open", "");
+
     await page.getByRole("link", { name: "Verify a receipt" }).click();
     await expect(page).toHaveURL(/\/r\/demo$/);
     await expect(page.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();

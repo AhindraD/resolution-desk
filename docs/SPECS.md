@@ -174,9 +174,9 @@ The wallet-free receipt recheck requests bounded RPC observations for the same r
 
 The landing hero introduces wallet-free settlement verification with the headline “Check what settled.” The amber and violet lighting illuminates two graphite plates labeled Evidence and Settlement. The mint match indicator is captioned “Demo comparison.” The primary action opens the wallet-free example receipt, the secondary action jumps to the verification workflow, and a separate link opens the labeled staged mismatch. Operators can reach the console from the header. The README uses a dedicated Settlement Comparator cover and the same comparator mark as the app.
 
-On page entry, the comparator artwork settles into place in perspective, an amber scan crosses the plates, and the visible demo MATCH indicator pulses mint. The sequence runs once and uses static content when reduced motion is enabled. The result is a labeled example.
+On page entry, the upper and lower plates slide together, a brief spark marks contact, an amber scan crosses the plates, and the demo MATCH indicator pulses mint. The sequence runs once and uses static content when reduced motion is enabled. The result is a labeled example.
 
-The walkthrough expands four native disclosure panels for rule commitment, finalized evidence, receipt replay, and settlement comparison. The rule panel starts open. Visitors can keep multiple panels open and toggle each by keyboard or pointer. Reduced motion disables the expansion transition. The section ends with matching and staged mismatch receipt cards.
+The walkthrough expands four native disclosure panels for rule commitment, finalized evidence, receipt replay, and settlement comparison. The rule panel starts open. Scrolling forward or backward opens the corresponding stage and folds the previous one. Keyboard and pointer toggles take precedence until the visitor scrolls again. Reduced motion keeps the panels manually operable and disables scroll activation and transitions. The matching and staged mismatch cards unfold as they enter view in supporting browsers.
 
 ### Judge-facing README
 
