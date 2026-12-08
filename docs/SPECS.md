@@ -141,7 +141,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 | Path | Responsibility | Status |
 | --- | --- | --- |
 | `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-03: Loader-v3 decode, RPC parse, decision table, collector |
-| `programs/resolution_desk/` | Rule commitment and test-market settlement | Not started |
+| `programs/resolution_desk/` | Rule commitment and test-market settlement | CP-04: create_market/settle + LiteSVM tests |
 | `apps/web/` | Operator flow, `/r/[id]`, RPC facade, SQLite receipt store | Skeleton (intro, health, missing-RPC verify) |
 | `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | Directories reserved |
 | `tests/` | Unit, integration, program, browser, opt-in live smoke | Unit tests live beside packages; integration stub ready |

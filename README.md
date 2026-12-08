@@ -12,7 +12,9 @@ Independently checkable Solana prediction-market outcomes. Operators commit a ru
 | `pnpm lint` / `typecheck` / `test:unit` / `build` / hash-parity e2e | Passing on WSL pins |
 | Rule/receipt Zod schemas + RFC 8785 / SHA-256 digests | Available (`packages/verifier`) |
 | Evidence evaluator (Loader-v3, decision table, injected RPC collect) | Available (`packages/verifier`) |
-| Anchor program / local validator settlement | Not started (next: CP-04) |
+| Anchor `resolution_desk` program + LiteSVM lifecycle tests | Available (`pnpm test:program`) |
+| Disposable validator full rehearsal | Not started |
+| Operator UI / public receipt workflow | Not started (next: CP-05) |
 | Local validator demo / devnet rehearsal | Not started |
 
 ## Scope
@@ -38,6 +40,8 @@ pnpm build
 pnpm start
 # optional browser digest parity (after once: cd apps/web && pnpm exec playwright install chromium)
 pnpm test:e2e
+# Anchor program + LiteSVM invariants (WSL; builds SBPF v0)
+pnpm test:program
 ```
 
 Then open `http://127.0.0.1:3000/`. Health: `http://127.0.0.1:3000/api/health`. Hash parity page: `/hash-parity`.
@@ -79,6 +83,7 @@ With RPC unset, `GET /api/verify` returns `503` and `RPC_NOT_CONFIGURED` without
 ## Limitations
 
 - No in-repo HTTPS RPC transport yet (tests inject `SolanaRpcReader`).
-- On-chain Anchor program / local validator settlement is not started yet.
+- LiteSVM covers program invariants; disposable validator rehearsal is still open.
+- Operator/public receipt UI is not started yet.
 - Git is not initialized in this worktree.
 - Public deployment, real-money markets, and mainnet writes are out of baseline.

@@ -39,7 +39,8 @@ nvm use 24.23.0
 | `pnpm test:e2e` | Playwright Chromium hash parity | PASS — 1 test (CP-02) |
 | `pnpm build` | Verifier `tsc` + Next production build | PASS |
 | `pnpm start` | Production server on `127.0.0.1:3000` | PASS (health + missing RPC) |
-| Program tests | Separate documented script (LiteSVM / validator) | NOT RUN |
+| `pnpm test:program` / `scripts/test-program.sh` | `anchor build --arch v0` + LiteSVM lifecycle | PASS — 7 tests (CP-04) |
+| Disposable `solana-test-validator` smoke | Real slot lifecycle deploy/upgrade/settle | NOT RUN |
 | Devnet smoke | Opt-in only | NOT RUN |
 
 ## Bootstrap gates

@@ -8,7 +8,7 @@
 | CP-01 · Reproducible skeleton | `VERIFIED` |
 | CP-02 · Rule and receipt library | `VERIFIED` |
 | CP-03 · Evidence evaluator | `VERIFIED` |
-| CP-04 · Local settlement | `IN_PROGRESS` |
+| CP-04 · Local settlement | `VERIFIED` |
 | CP-05 · End-to-end workflow | `NOT_STARTED` |
 | CP-06 · Devnet rehearsal | `NOT_STARTED` |
 | CP-07 · Release candidate | `NOT_STARTED` |
@@ -17,10 +17,10 @@
 
 | ID | Mapped checkpoints | Current evidence |
 | --- | --- | --- |
-| `RD-01` | CP-02, CP-04, CP-05 | Spec + decisions only |
+| `RD-01` | CP-02, CP-04, CP-05 | Anchor create_market + LiteSVM pre-window create |
 | `RD-02` | CP-03, CP-05, CP-06 | Decision table + collector unit tests; live archive smoke later |
 | `RD-03` | CP-02, CP-05 | Rule/receipt schemas + domain-separated digests; Node/browser golden parity |
-| `RD-04` | CP-04, CP-05 | Spec only |
+| `RD-04` | CP-04, CP-05 | LiteSVM settle + duplicate/unauthorized/early rejected |
 | `RD-05` | CP-05, CP-06, CP-07 | Demo matrix documented |
 | `RD-06` | CP-01, CP-03, CP-05 | Missing-RPC path returns readable `RPC_NOT_CONFIGURED` without secrets |
 
@@ -134,6 +134,29 @@
 
 ---
 
+### CP-04 · Local settlement
+
+- Status: `VERIFIED` (LiteSVM invariants). Disposable `solana-test-validator` end-to-end still open for later smoke.
+- Baseline commit: `865ac88` scaffold, then LiteSVM harness commits
+- Requirement IDs: `RD-01`, `RD-04`
+- Changed files:
+  - `programs/resolution_desk/**`
+  - `tests/program-litesvm/**`
+  - `scripts/test-program.sh`
+  - `package.json` (`test:program`)
+  - docs
+- Exact commands, exit codes, test counts:
+  - `anchor build --arch v0` → exit 0
+  - `cargo test --manifest-path tests/program-litesvm/Cargo.toml` → **7 passed**
+- Evidence paths and finalized transaction signatures: LiteSVM only (no validator signatures yet)
+- Browser or live checks: NOT APPLICABLE
+- Known gaps:
+  - Full disposable validator rehearsal (deploy/upgrade target, real slot wait) still open
+  - IDL client wiring in the web app not started
+- Next action: **CP-05 · End-to-end workflow** (or validator smoke if preferred before UI)
+
+---
+
 ## Next action
 
-**CP-04**: Build the Anchor market program (`create_market` / `settle`) and exercise it on a disposable local validator.
+**CP-05**: Operator create/publish flow, public `/r/[id]` verification, settlement comparison UI, and Playwright operator/visitor coverage.

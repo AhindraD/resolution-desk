@@ -109,3 +109,12 @@ Record material choices with context, options, rationale, consequences, and veri
 - Decision: `SolanaRpcReader` + JSON-RPC response parsers live in the verifier. HTTPS transport/adapters belong in app/scripts layers.
 - Consequences: Unit tests inject fake readers; live endpoints are opt-in later.
 - Verification: CP-03 parse/collect tests; no `@solana/web3.js` in verifier package.json yet.
+
+## DEC-013 · Standalone LiteSVM harness outside Anchor workspace
+
+- Date: 2026-12-08
+- Context: Anchor 1.2.2 and LiteSVM 0.18.3 pull incompatible Solana crate graphs; `anchor-litesvm` 0.4 still targets older LiteSVM.
+- Options: Force one graph; use `anchor-litesvm`; isolate LiteSVM tests in a standalone crate.
+- Decision: Keep `programs/resolution_desk` as the Anchor workspace member. Put lifecycle tests in `tests/program-litesvm` with its own lockfile and raw LiteSVM + manual Anchor discriminators. Build with `anchor build --arch v0` for LiteSVM load compatibility.
+- Consequences: `pnpm test:program` builds then runs `cargo test --manifest-path tests/program-litesvm/Cargo.toml`. Validator smoke remains a separate gate.
+- Verification: CP-04 seven LiteSVM tests passing.
