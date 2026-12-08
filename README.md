@@ -11,7 +11,8 @@ Independently checkable Solana prediction-market outcomes. Operators commit a ru
 | Intro page, `/api/health`, missing-RPC `/api/verify` error | Available |
 | `pnpm lint` / `typecheck` / `test:unit` / `build` / hash-parity e2e | Passing on WSL pins |
 | Rule/receipt Zod schemas + RFC 8785 / SHA-256 digests | Available (`packages/verifier`) |
-| Evidence evaluator, Anchor program | Not started (next: CP-03 / CP-04) |
+| Evidence evaluator (Loader-v3, decision table, injected RPC collect) | Available (`packages/verifier`) |
+| Anchor program / local validator settlement | Not started (next: CP-04) |
 | Local validator demo / devnet rehearsal | Not started |
 
 ## Scope
@@ -77,6 +78,7 @@ With RPC unset, `GET /api/verify` returns `503` and `RPC_NOT_CONFIGURED` without
 
 ## Limitations
 
-- Evidence evaluator and on-chain program are not started yet.
+- No in-repo HTTPS RPC transport yet (tests inject `SolanaRpcReader`).
+- On-chain Anchor program / local validator settlement is not started yet.
 - Git is not initialized in this worktree.
 - Public deployment, real-money markets, and mainnet writes are out of baseline.

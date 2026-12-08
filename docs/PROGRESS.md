@@ -7,7 +7,7 @@
 | CP-00 · Baseline | `VERIFIED` |
 | CP-01 · Reproducible skeleton | `VERIFIED` |
 | CP-02 · Rule and receipt library | `VERIFIED` |
-| CP-03 · Evidence evaluator | `IN_PROGRESS` |
+| CP-03 · Evidence evaluator | `VERIFIED` |
 | CP-04 · Local settlement | `NOT_STARTED` |
 | CP-05 · End-to-end workflow | `NOT_STARTED` |
 | CP-06 · Devnet rehearsal | `NOT_STARTED` |
@@ -18,7 +18,7 @@
 | ID | Mapped checkpoints | Current evidence |
 | --- | --- | --- |
 | `RD-01` | CP-02, CP-04, CP-05 | Spec + decisions only |
-| `RD-02` | CP-03, CP-05, CP-06 | Spec only |
+| `RD-02` | CP-03, CP-05, CP-06 | Decision table + collector unit tests; live archive smoke later |
 | `RD-03` | CP-02, CP-05 | Rule/receipt schemas + domain-separated digests; Node/browser golden parity |
 | `RD-04` | CP-04, CP-05 | Spec only |
 | `RD-05` | CP-05, CP-06, CP-07 | Demo matrix documented |
@@ -109,6 +109,31 @@
 
 ---
 
+### CP-03 · Evidence evaluator
+
+- Status: `VERIFIED`
+- Baseline commit or starting worktree: `352557c` then CP-03 commits on `main` (ahead of origin)
+- Requirement IDs: `RD-02`, `RD-06` (bounded reads / retryable failures)
+- Changed files:
+  - `packages/verifier/src/loader/**`
+  - `packages/verifier/src/rpc/**`
+  - `packages/verifier/src/evidence/**`
+  - `packages/verifier/src/index.ts`
+  - `scripts/run-gates.sh`
+  - docs updates
+- Exact commands, exit codes, test counts:
+  - `scripts/run-gates.sh` (`pnpm test:unit && typecheck && lint`) → exit 0
+  - Unit tests: **56 passed** / 11 files
+- Evidence paths and finalized transaction signatures: synthetic/fake RPC only (no live archive yet)
+- Browser or live checks: NOT RUN for archive; prior hash-parity e2e unchanged
+- Known gaps, cause, and affected acceptance criteria:
+  - No HTTPS JSON-RPC transport adapter in-repo yet (injected `SolanaRpcReader` only)
+  - Full historical `NO` via block-scan coverage policy still deferred; paging alone cannot prove `completeForNo`
+  - Sanitized real mainnet upgrade fixture not checked in yet
+- Next action: **CP-04 · Local settlement** (Anchor program + disposable validator)
+
+---
+
 ## Next action
 
-**CP-03**: Implement ProgramData parsing, window/evidence decision table, bounded archive adapter, coverage/reason codes, and fixture-backed unit/integration tests.
+**CP-04**: Build the Anchor market program (`create_market` / `settle`) and exercise it on a disposable local validator.

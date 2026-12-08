@@ -34,7 +34,7 @@ nvm use 24.23.0
 | `pnpm install --frozen-lockfile --strict-peer-dependencies` | Clean lockfile install | PASS |
 | `pnpm lint` | ESLint + Next flat rules for `apps/web` | PASS |
 | `pnpm typecheck` | Verifier + web `tsc --noEmit` | PASS |
-| `pnpm test:unit` | Vitest unit suite | PASS — 21 tests / 5 files (CP-02) |
+| `pnpm test:unit` | Vitest unit suite | PASS — 56 tests / 11 files (CP-03) |
 | `pnpm test:integration` | Recorded/synthetic RPC and storage | NOT RUN (passWithNoTests stub) |
 | `pnpm test:e2e` | Playwright Chromium hash parity | PASS — 1 test (CP-02) |
 | `pnpm build` | Verifier `tsc` + Next production build | PASS |

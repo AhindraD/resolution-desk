@@ -1,6 +1,6 @@
 # Resolution Desk specifications
 
-Status: CP-00 baseline. Source of truth for requirements until later checkpoints revise this file.
+Status: CP-03 evidence evaluator landed. Source of truth for requirements; revise when behavior changes.
 
 ## Accepted scope
 
@@ -140,7 +140,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 
 | Path | Responsibility | Status |
 | --- | --- | --- |
-| `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-02: schemas + canonical hashing; decoders next |
+| `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-03: Loader-v3 decode, RPC parse, decision table, collector |
 | `programs/resolution_desk/` | Rule commitment and test-market settlement | Not started |
 | `apps/web/` | Operator flow, `/r/[id]`, RPC facade, SQLite receipt store | Skeleton (intro, health, missing-RPC verify) |
 | `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | Directories reserved |
@@ -157,7 +157,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 
 ## Open questions
 
-1. Exact archive coverage policy bounds and when a bounded block scan is required vs signature paging alone.
+1. Bounded block-scan strategy for proving historical `NO` (signature paging alone is intentionally insufficient; see DEC-011).
 2. Whether a Memo attestation format is specified in v1 beyond “not a trust root.”
 3. Git initialization and remote hosting workflow (not yet present in the worktree).
 4. Hosted demo target (deferred; public deployment out of baseline).

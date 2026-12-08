@@ -91,3 +91,21 @@ Record material choices with context, options, rationale, consequences, and veri
 - Decision: UTF-8 of `<domain>\n` + RFC 8785 JSON, hashed with `crypto.subtle.digest("SHA-256")`. Domains: `resolution-desk/rule/v1`, `resolution-desk/receipt/v1`. Persist u64 fields as canonical decimal strings; reject leading zeros and values outside u64.
 - Consequences: Field reorder does not change digests; settlement observation is outside the receipt core hash; golden fixture pins expected hex digests.
 - Verification: CP-02 unit golden/tamper tests; Playwright `/hash-parity` Node/browser match.
+
+## DEC-011 · Signature paging never proves historical NO
+
+- Date: 2026-12-08
+- Context: CP-03 archive collector needs an honest coverage policy for negative verdicts.
+- Options: Treat empty/`before`-past-start paging as complete; require explicit block-scan coverage; keep paging for discovery only.
+- Decision: Use finalized ProgramData signature paging to discover candidate upgrades only. `completeForNo` stays false unless a later coverage strategy proves the window. Missing bodies, budgets, and rate limits become gaps or `INCONCLUSIVE`.
+- Consequences: Later-deploy-without-history yields `INCONCLUSIVE`. State-continuity `NO` (latest deploy ≤ S with post-cutoff snapshot) does not require archive completeness.
+- Verification: CP-03 `collect.test.ts` and `evaluate.test.ts` coverage cases.
+
+## DEC-012 · Injected SolanaRpcReader boundary
+
+- Date: 2026-12-08
+- Context: Verifier must stay free of UI, wallet, and vendor SDKs while still reading chain data.
+- Options: Depend on web3.js Connection inside verifier; define a narrow reader interface.
+- Decision: `SolanaRpcReader` + JSON-RPC response parsers live in the verifier. HTTPS transport/adapters belong in app/scripts layers.
+- Consequences: Unit tests inject fake readers; live endpoints are opt-in later.
+- Verification: CP-03 parse/collect tests; no `@solana/web3.js` in verifier package.json yet.
