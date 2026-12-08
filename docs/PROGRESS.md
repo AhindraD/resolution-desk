@@ -270,6 +270,13 @@
 - Evidence: `test-output/local-market.dVOzFm`. Finalized scripted create `3ogLtpA26dAKfra87qCsYAmTRQRKz3x8rvCvkxxzq7WAbJcKsXtDStQsW6cowu8TXdk8DnzXbZw6BEvqNvUQsnXB`, settle `3Uir2ZHeFstxnxhUpT8omtJPopjtx2qYyAoYeXeryGCvTq4DAkw9jS9PyNzfGgt1bgr9WTGqiRidsUsXvKQdz5Dy`, receipt `c58b0f71c442b4c68c9148998179a8f5d09b065812f0483d5da1bc5569a42565`.
 - Cumulative: `pnpm lint`, `pnpm typecheck`, `git diff --check`, `pnpm test:unit` (70), `pnpm test:integration` (2), and `CI=1 RD_PLAYWRIGHT_PORT=3115 pnpm test:e2e` (6 passed, 2 gated) passed. Devnet NOT RUN.
 
+### CP-05 · Clean web build entry point
+
+- Status: `VERIFIED` for the build entry-point fix. Baseline: `9c66892`.
+- Requirement: RD-05. Ensure the web package can build from a frozen workspace install before verifier artifacts exist.
+- Changed files: root and web `package.json`, README, testing notes, and this ledger.
+- Verification: In `test-output/clean-build.dA20kF`, a clean `pnpm install --frozen-lockfile --strict-peer-dependencies --offline` passed. The original `pnpm --dir apps/web run build` failed with exit 1 and 11 Turbopack errors for `@resolution-desk/verifier`. With the new scripts, `pnpm --dir apps/web run build` and `pnpm run build` both exited 0. `CI=1 RD_PLAYWRIGHT_PORT=3116 pnpm test:e2e` passed 6 tests with 2 validator cases gated.
+
 ## Next action
 
 Exercise the receipt-digest-mismatch browser case and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.

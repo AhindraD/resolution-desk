@@ -131,3 +131,7 @@ Build the production app and run `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e lan
 ### Browser settlement transitions
 
 The opt-in operator test publishes a receipt with an evidence verdict of NO for an unchanged target. A separate wallet-free visitor rechecks the live receipt and sees PENDING before settlement. The operator then intentionally signs YES on the disposable validator and the visitor rechecks the same receipt URL. The browser must show MISMATCH, the on-chain YES, the evidence NO, and a matching receipt digest. The scripted smoke separately checks the genuine matching path. This test uses a disposable local signer and the injected test wallet.
+
+### Clean web build entry points
+
+From a clean checkout with Node 24.23.0 and pnpm 12.26.0, run `pnpm install --frozen-lockfile --strict-peer-dependencies` at the workspace root. Test `pnpm --dir apps/web run build` before `pnpm run build` so a previously compiled verifier cannot mask a dependency ordering error. The web build compiles the verifier workspace package before starting Next.js. Keep the workspace root and `packages/verifier` in the build checkout.

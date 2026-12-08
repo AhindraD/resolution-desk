@@ -73,6 +73,8 @@ pnpm build
 pnpm start
 ```
 
+Keep the full pnpm workspace available when building. Both the root build and `pnpm --dir apps/web run build` compile the verifier workspace package before Next.js.
+
 Open [the landing page](http://127.0.0.1:3000/) or go straight to the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch). The built-in demo receipts work without RPC configuration.
 
 For manual operator use, copy `.env.example` to `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
