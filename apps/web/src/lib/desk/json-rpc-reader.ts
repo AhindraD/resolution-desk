@@ -10,9 +10,13 @@ import {
   type SolanaRpcReader,
 } from "@resolution-desk/verifier";
 
+export type RpcObservation = { method: string; params: unknown[]; result: unknown };
+
 export type JsonRpcReaderOptions = {
   rpcUrl: string;
   timeoutMs?: number;
+  signal?: AbortSignal;
+  observe?: (observation: RpcObservation) => void;
   fetchImpl?: typeof fetch;
 };
 
@@ -48,7 +52,9 @@ export function createJsonRpcReader(
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body),
-        signal: controller.signal,
+        signal: options.signal
+          ? AbortSignal.any([controller.signal, options.signal])
+          : controller.signal,
       });
       if (!response.ok) {
         throw new RpcReaderError(
@@ -58,7 +64,9 @@ export function createJsonRpcReader(
         );
       }
       const payload: unknown = await response.json();
-      return unwrapJsonRpcResult(payload);
+      const result = unwrapJsonRpcResult(payload);
+      options.observe?.({ method, params, result });
+      return result;
     } catch (error) {
       if (error instanceof RpcReaderError) {
         throw error;
@@ -68,7 +76,7 @@ export function createJsonRpcReader(
       }
       throw new RpcReaderError(
         "unavailable",
-        error instanceof Error ? error.message : String(error),
+        "RPC request failed",
         true,
       );
     } finally {
@@ -90,7 +98,7 @@ export function createJsonRpcReader(
       return parseGetAccountInfoResult(
         await call("getAccountInfo", [
           address,
-          { encoding: "base64", commitment },
+          { encoding: "base64", commitment, dataSlice: { offset: 0, length: 256 } },
         ]),
       );
     },

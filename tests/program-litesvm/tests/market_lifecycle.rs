@@ -242,6 +242,17 @@ fn create_market_rejects_bad_target_linkage() {
 }
 
 #[test]
+fn create_market_rejects_mismatched_captured_deploy_slot() {
+    let mut env = setup_env();
+    env.svm.warp_to_slot(100);
+    let market = market_pda(&env.operator.pubkey(), 8);
+    let err = send_create_market(&mut env, 8, 200, 300, 49, None)
+        .expect_err("ProgramData deploy slot must match");
+    assert!(err.contains("BadTargetLinkage") || err.contains("6001"), "{err}");
+    assert!(env.svm.get_account(&market).is_none());
+}
+
+#[test]
 fn create_market_rejects_invalid_window() {
     let mut env = setup_env();
     env.svm.warp_to_slot(250);

@@ -154,3 +154,19 @@ Record material choices with context, options, rationale, consequences, and veri
 - Decision: SQLite store is idempotent on `receipt_hash` (first envelope wins). Staged DEMO-03 mismatch is served from `/r/demo-mismatch` and clearly labeled.
 - Consequences: Operators cannot silently mutate published digests; contradiction demos stay honest.
 - Verification: Receipt-store unit tests; Playwright staged-mismatch assertion.
+
+## DEC-018 · Verify the creation record and replay finalized observations
+
+- The live evaluation path uses the configured cluster and program as trust roots and validates the Market commitment and finalized creation transaction. The server can return bounded read observations for the visitor to replay locally. The visitor still relies on the configured RPC provider for chain reads.
+- An unchanged deploy at or before the verified anchor and two post-cutoff snapshots support state-backed NO. Changed deployments require qualifying transaction evidence until a complete historical coverage policy is implemented.
+- `pnpm` runs with optional `bufferutil` and `utf-8-validate` build scripts disabled. Node 24 and the WebSocket package provide the fallback used by the verified workflow.
+
+## DEC-019 · Build a separate SBPF v3 upgrade payload
+
+The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulation. With the target genesis-loaded under an explicit upgrade authority, the same program compiled for SBPF v3 upgraded successfully. Keep the v0 LiteSVM and genesis artifacts and build the v3 upgrade payload into ignored test output. Local validator history supplies the sanitized recorded transaction fixture.
+
+## DEC-020 · Settlement Comparator for the landing page and README
+
+- Selected the Settlement Comparator concept for the public landing page. The two engraved graphite plates show the relationship between evidence and settlement. An amber seam, violet reflections, and a mint demo result establish the visual hierarchy.
+- The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
+- The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.

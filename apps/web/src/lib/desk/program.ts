@@ -10,7 +10,7 @@ export const RESOLUTION_DESK_PROGRAM_ID = new PublicKey(
   "AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp",
 );
 
-export const MARKET_SEED = Buffer.from("market");
+export const MARKET_SEED = new TextEncoder().encode("market");
 
 /** Anchor `global:create_market` discriminator (from generated IDL). */
 export const CREATE_MARKET_DISCRIMINATOR = Uint8Array.from([
@@ -74,7 +74,7 @@ export function encodeCreateMarketData(args: {
   startSlot: bigint;
   endSlot: bigint;
   capturedDeploySlot: bigint;
-}): Buffer {
+}): Uint8Array {
   assertHash32("ruleHash", args.ruleHash);
   const data = new Uint8Array(8 + 8 + 32 + 8 + 8 + 8);
   data.set(CREATE_MARKET_DISCRIMINATOR, 0);
@@ -83,7 +83,7 @@ export function encodeCreateMarketData(args: {
   writeU64LE(args.startSlot, data, 48);
   writeU64LE(args.endSlot, data, 56);
   writeU64LE(args.capturedDeploySlot, data, 64);
-  return Buffer.from(data);
+  return data;
 }
 
 export function encodeSettleData(args: {
@@ -110,7 +110,7 @@ export function buildCreateMarketInstruction(args: CreateMarketArgs): TxIx {
       { pubkey: args.targetProgramdata, isSigner: false, isWritable: false },
       { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
     ],
-    data: encodeCreateMarketData(args),
+    data: Buffer.from(encodeCreateMarketData(args)),
   });
 }
 

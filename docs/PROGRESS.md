@@ -17,10 +17,10 @@
 
 | ID | Mapped checkpoints | Current evidence |
 | --- | --- | --- |
-| `RD-01` | CP-02, CP-04, CP-05 | Anchor create_market + LiteSVM pre-window create |
-| `RD-02` | CP-03, CP-05, CP-06 | Decision table + collector unit tests; live archive smoke later |
-| `RD-03` | CP-02, CP-05 | Rule/receipt schemas + domain-separated digests; Node/browser golden parity |
-| `RD-04` | CP-04, CP-05 | LiteSVM settle + duplicate/unauthorized/early rejected |
+| `RD-01` | CP-02, CP-04, CP-05 | Finalized Market PDA and creation transaction checked against canonical rule |
+| `RD-02` | CP-03, CP-05, CP-06 | Recorded Loader-v3 upgrade fixture and disposable validator with late overwrite |
+| `RD-03` | CP-02, CP-05 | Node/browser hash parity and wallet-free replay of finalized RPC observations |
+| `RD-04` | CP-04, CP-05 | Finalized resolver, outcome, receipt digest and slot displayed on recheck |
 | `RD-05` | CP-05, CP-06, CP-07 | Demo matrix documented |
 | `RD-06` | CP-01, CP-03, CP-05 | Missing-RPC path returns readable `RPC_NOT_CONFIGURED` without secrets |
 
@@ -227,6 +227,29 @@
   - `pnpm test:e2e` → **4 passed** — PASS
 - Next action: CP-06 prep / resolve SBPF pairing for DEMO-01 Upgrade ix
 
+### CP-05 · Live receipt verification
+
+- Status: `IN_PROGRESS`
+- Baseline: `f5a28b4` (clean)
+- Requirement IDs: RD-01–RD-06.
+- Changed files: verifier RPC parsing and evidence collector/evaluator; web anchor validation, transaction builders, receipt store, operator and visitor flows; Anchor ProgramData validation; disposable validator and Chromium smoke; SQLite and recorded fixture integration tests.
+- Targeted: `pnpm exec vitest run packages/verifier/src/evidence` — PASS, 18 tests / 3 files.
+- Cumulative: `pnpm install --frozen-lockfile --strict-peer-dependencies --offline` — PASS against the available pnpm store. `pnpm typecheck`, `pnpm lint`, `pnpm build` and `git diff --check` — PASS. `pnpm test:unit` — PASS, 70 / 16 files. `pnpm test:integration` — PASS, 2 / 2 files. `pnpm test:program` — PASS, Anchor build and 9 LiteSVM lifecycle tests. `CI=1 RD_PLAYWRIGHT_PORT=3102 pnpm test:e2e` — PASS, 4 tests, 2 live tests gated to the disposable validator.
+- `pnpm test:local-upgrade-smoke` — PASS on Agave 4.1.2 with SBPF v3 (platform tools v1.57). Initial v0 runtime upgrade attempt failed with the SBPF feature message. The v3 run published a YES receipt after a later upgrade and passed the wallet-free Chromium recheck.
+- Local artifact directory: `test-output/local-market.JISrJi`. Receipt `8108bf7ffbe00422eafbd64d608e66732cbf5e1cd3c6259824d9bf3f906b3b06`.
+- Finalized local signatures: create `2qWLwkv2jA1YLsZq9BQ4aA5HnM9efe5MqAwMiV5bPJLFhabpiG9EsSsC98d7qZSiWwRtF8Msxr2f3r5Yq97kcYtr`; in-window upgrade `4eTcrgeREKzgFUqLkWi5JKEu6GC8JsWVGvHHnNwxCCFKMfhX5D2VC4TWS6LhTFPxbmUgrPmRDCoxAScT2Y5HrRra`; late upgrade `o9a6eDatY6k4zPJKsgu81tewWYHK4msRbMERrEbtfnvWSmUrLb1vaVBGdTsLHijhncMM3vJKCg13gkE4x1W5eKJ`; settle `2MwgGjbmHyq6XCsQXEsZoquhYW5yuBKTuk1oVMmjDhhG5T8bBYN4SVjeD2wgsCuk58mzeeAZjRY6sqMmftRktni6`. Recorded fixture `fixtures/local-loader-v3-upgrade.json` contains only relevant public transaction data. Generated Anchor IDL matches the checked-in web IDL.
+- Unchanged-target rehearsal: `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` — PASS. Finalized create and settle, published `NO` receipt, and 2 Chromium tests. Artifacts in `test-output/local-market.kQy6Th`.
+- Final v3 recheck with the previously built payload: `RD_UPGRADE_SO=$PWD/test-output/sbpf-v3/resolution_desk.so pnpm test:local-upgrade-smoke` — PASS. Artifacts and Chromium screenshot under `test-output/local-market.7uoSbB`. Receipt `65c830220c213eea8515af6a2c6bfe3b31994a10990b81cb88383ca17286e8cf`. A repeat browser recheck with transaction bodies withheld showed `INCONCLUSIVE` / `UNVERIFIABLE`.
+- Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
+- Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
+
+### CP-05 · Settlement Comparator landing page
+
+- Status: `IN_PROGRESS`.
+- Baseline: `f5a28b4` plus existing uncommitted CP-05 work.
+- Requirements: RD-03, RD-05.
+- Acceptance: Implement the approved Settlement Comparator mockup in responsive HTML, preserve wallet-free access and operator navigation, label the illustrated match as a demo, and update the README cover and icon.
+
 ## Next action
 
-**CP-06 prep** or unblock DEMO-01 Upgrade ix (Agave ↔ platform-tools SBPF pairing).
+Finish the remaining CP-05 UI cases and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.

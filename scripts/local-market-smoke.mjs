@@ -1,297 +1,163 @@
 #!/usr/bin/env node
+import assert from "node:assert/strict";
+import { execFileSync, spawnSync } from "node:child_process";
+import { readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
-import { readFileSync } from "node:fs";
-import { homedir } from "node:os";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
-import { createHash } from "node:crypto";
+import { parseArgs } from "node:util";
 
-const here = dirname(fileURLToPath(import.meta.url));
-const require = createRequire(resolve(here, "../apps/web/package.json"));
-const {
-  Connection,
-  Keypair,
-  PublicKey,
-  SystemProgram,
-  Transaction,
-  TransactionInstruction,
-  sendAndConfirmTransaction,
-} = require("@solana/web3.js");
-
-const PROGRAM_ID = new PublicKey(
-  "AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp",
-);
-
-function disc(name) {
-  return createHash("sha256").update(`global:${name}`).digest().subarray(0, 8);
-}
-
-function u64le(n) {
-  const b = Buffer.alloc(8);
-  b.writeBigUInt64LE(BigInt(n));
-  return b;
-}
-
-function hex32(hex) {
-  if (!/^[0-9a-f]{64}$/i.test(hex)) throw new Error("bad hex32");
-  return Buffer.from(hex, "hex");
-}
-
-function marketPda(operator, marketId) {
-  return PublicKey.findProgramAddressSync(
-    [Buffer.from("market"), operator.toBytes(), u64le(marketId)],
-    PROGRAM_ID,
-  )[0];
-}
-
-function parseArgs(argv) {
-  const out = {
-    rpc: "http://127.0.0.1:8899",
-    operator: `${homedir()}/.config/solana/id.json`,
-    target: null,
-    programdata: null,
-    marketId: "1",
-    ruleHash:
-      "80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0",
-    receiptHash:
-      "dfa8f235d1c04109db767f351101661b63ce994bc4e1eaca5fea6dba3db020dd",
-    windowSlots: "8",
-    genesis: null,
-  };
-  for (let i = 0; i < argv.length; i += 1) {
-    const key = argv[i];
-    const val = argv[i + 1];
-    if (!key?.startsWith("--")) continue;
-    out[key.slice(2)] = val;
-    i += 1;
-  }
-  return out;
-}
-
-function loadKeypair(path) {
-  return Keypair.fromSecretKey(
-    Uint8Array.from(JSON.parse(readFileSync(resolve(path), "utf8"))),
-  );
-}
-
-async function waitForSlot(connection, target) {
-  for (;;) {
-    const slot = await connection.getSlot("finalized");
-    if (BigInt(slot) > target) return slot;
-    await new Promise((r) => setTimeout(r, 400));
-  }
-}
-
-const args = parseArgs(process.argv.slice(2));
-if (!args.target || !args.programdata) {
-  console.error("Required: --target --programdata");
-  process.exit(2);
-}
-
-const connection = new Connection(args.rpc, {
-  commitment: "confirmed",
-  confirmTransactionInitialTimeout: 60_000,
-});
-const operator = loadKeypair(args.operator);
-const targetProgram = new PublicKey(args.target);
-const targetProgramdata = new PublicKey(args.programdata);
-const marketId = BigInt(args.marketId);
-const market = marketPda(operator.publicKey, marketId);
-
-const balance = await connection.getBalance(operator.publicKey, "confirmed");
-if (balance <= 0) {
-  throw new Error(
-    `operator ${operator.publicKey.toBase58()} has balance ${balance} on ${args.rpc}`,
-  );
-}
-
-const slot = BigInt(await connection.getSlot("finalized"));
-const startSlot = slot + 20n;
-const endSlot = startSlot + BigInt(args.windowSlots);
-const capturedDeploySlot = slot;
-
-console.log({
-  rpc: args.rpc,
-  operator: operator.publicKey.toBase58(),
-  market: market.toBase58(),
-  balance,
-  slot: slot.toString(),
-  startSlot: startSlot.toString(),
-  endSlot: endSlot.toString(),
-});
-
-const createData = Buffer.concat([
-  disc("create_market"),
-  u64le(marketId),
-  hex32(args.ruleHash),
-  u64le(startSlot),
-  u64le(endSlot),
-  u64le(capturedDeploySlot),
-]);
-
-const createIx = new TransactionInstruction({
-  programId: PROGRAM_ID,
-  keys: [
-    { pubkey: operator.publicKey, isSigner: true, isWritable: true },
-    { pubkey: operator.publicKey, isSigner: false, isWritable: false },
-    { pubkey: market, isSigner: false, isWritable: true },
-    { pubkey: targetProgram, isSigner: false, isWritable: false },
-    { pubkey: targetProgramdata, isSigner: false, isWritable: false },
-    { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-  ],
-  data: createData,
-});
-
-const createTx = new Transaction().add(createIx);
-createTx.feePayer = operator.publicKey;
-const createSig = await sendAndConfirmTransaction(
-  connection,
-  createTx,
-  [operator],
-  { commitment: "confirmed" },
-);
-console.log("create_market", createSig);
-
-console.log(`waiting for slot > ${endSlot}…`);
-await waitForSlot(connection, endSlot);
-
-const settleData = Buffer.concat([
-  disc("settle"),
-  Buffer.from([0]),
-  hex32(args.receiptHash),
-]);
-const settleIx = new TransactionInstruction({
-  programId: PROGRAM_ID,
-  keys: [
-    { pubkey: operator.publicKey, isSigner: true, isWritable: false },
-    { pubkey: market, isSigner: false, isWritable: true },
-  ],
-  data: settleData,
-});
-
-const settleTx = new Transaction().add(settleIx);
-settleTx.feePayer = operator.publicKey;
-const settleSig = await sendAndConfirmTransaction(
-  connection,
-  settleTx,
-  [operator],
-  { commitment: "confirmed" },
-);
-console.log("settle", settleSig);
-
-if (!args.genesis) {
-  console.error("missing --genesis for evidence evaluation");
-  process.exit(2);
-}
-
-const verifierPath = resolve(here, "../packages/verifier/dist/index.js");
-const {
-  collectAndEvaluateProgramUpgrade,
-  parseRuleV1,
-  parseGetAccountInfoResult,
-  parseGetGenesisHashResult,
-  parseGetSignaturesForAddressResult,
-  parseGetSlotResult,
-  parseGetTransactionResult,
-  unwrapJsonRpcResult,
-} = await import(verifierPath);
-
-const operatorB58 = operator.publicKey.toBase58();
-const rule = parseRuleV1({
-  version: 1,
-  market_type: "program_upgrade_in_window",
-  market: {
-    id: args.marketId,
-    operator: operatorB58,
-    resolver: operatorB58,
-    program_id: PROGRAM_ID.toBase58(),
-    address: market.toBase58(),
+const require = createRequire(new URL("../apps/web/package.json", import.meta.url));
+const { Connection, Keypair, Transaction } = require("@solana/web3.js");
+const { values: args } = parseArgs({
+  options: {
+    rpc: { type: "string" }, operator: { type: "string" },
+    target: { type: "string" }, programdata: { type: "string" }, app: { type: "string" },
   },
-  network: { cluster: "local", genesis_hash: args.genesis },
-  target: { program: args.target, programdata: args.programdata },
-  window: {
-    start_slot: startSlot.toString(),
-    end_slot: endSlot.toString(),
-  },
-  predicate: "loader_v3_successful_upgrade_v1",
-  evidence_policy: "finalized_loader_v3_v1",
-  fallback: { on_inconclusive: "manual_review" },
 });
+const operator = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(args.operator, "utf8"))));
+const connection = new Connection(args.rpc, "finalized");
 
-let rpcId = 1;
-async function rpcCall(method, params) {
-  const res = await fetch(args.rpc, {
+async function post(path, body, status = 200) {
+  const response = await fetch(args.app + path, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: rpcId++, method, params }),
+    body: JSON.stringify(body),
+    signal: AbortSignal.timeout(35_000),
   });
-  return unwrapJsonRpcResult(await res.json());
+  const result = await response.json();
+  assert.equal(response.status, status, JSON.stringify(result));
+  return result;
 }
 
-const reader = {
-  getGenesisHash: async () =>
-    parseGetGenesisHashResult(await rpcCall("getGenesisHash", [])),
-  getSlot: async (commitment = "finalized") =>
-    parseGetSlotResult(await rpcCall("getSlot", [{ commitment }])),
-  getAccountInfo: async (address, commitment = "finalized") =>
-    parseGetAccountInfoResult(
-      await rpcCall("getAccountInfo", [
-        address,
-        { encoding: "base64", commitment },
-      ]),
-    ),
-  getSignaturesForAddress: async (address, options = {}) =>
-    parseGetSignaturesForAddressResult(
-      await rpcCall("getSignaturesForAddress", [
-        address,
-        {
-          commitment: options.commitment ?? "finalized",
-          limit: options.limit ?? 100,
-          ...(options.before ? { before: options.before } : {}),
-        },
-      ]),
-    ),
-  getTransaction: async (signature, options = {}) =>
-    parseGetTransactionResult(
-      await rpcCall("getTransaction", [
-        signature,
-        {
-          encoding: "json",
-          commitment: options.commitment ?? "finalized",
-          maxSupportedTransactionVersion:
-            options.maxSupportedTransactionVersion ?? 0,
-        },
-      ]),
-    ),
-};
+async function signAndFinalize(built) {
+  const tx = Transaction.from(Buffer.from(built.transactionBase64, "base64"));
+  tx.sign(operator);
+  const signature = await connection.sendRawTransaction(tx.serialize(), { preflightCommitment: "confirmed" });
+  const confirmed = await connection.confirmTransaction({
+    signature, blockhash: built.recentBlockhash, lastValidBlockHeight: built.lastValidBlockHeight,
+  }, "finalized");
+  assert.equal(confirmed.value.err, null);
+  return signature;
+}
 
-const evaluation = await collectAndEvaluateProgramUpgrade({
-  rpc: reader,
-  rule,
-  expectedGenesisHash: args.genesis,
-  anchorPreWindow: true,
+const slot = BigInt(await connection.getSlot());
+const upgradeSo = process.env.RD_UPGRADE_SO;
+const openingSlot = slot + 20n;
+const endSlot = openingSlot + (upgradeSo ? 80n : 8n);
+const expectedVerdict = upgradeSo ? "YES" : "NO";
+const signer = operator.publicKey.toBase58();
+const built = await post("/api/markets/create-tx", {
+  operator: signer, resolver: signer, targetProgram: args.target, targetProgramdata: args.programdata,
+  marketId: "1", startSlot: openingSlot.toString(), endSlot: endSlot.toString(),
+});
+const anchorSignature = await signAndFinalize(built);
+console.log("Finalized create_market", anchorSignature);
+const { rule } = built;
+const pending = await post("/api/verify/evaluate", { rule, anchorSignature });
+assert.equal(pending.evaluation.verdict, "PENDING");
+
+const deadline = Date.now() + 90_000;
+async function waitPast(target, commitment) {
+  while (BigInt(await connection.getSlot(commitment)) <= target) {
+    assert.ok(Date.now() < deadline, "Validator did not reach the expected slot");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+  }
+}
+function upgrade() {
+  const output = spawnSync("solana", [
+    "--url", args.rpc, "--keypair", args.operator, "--output", "json",
+    "program", "deploy", "--program-id", args.target,
+    "--upgrade-authority", args.operator, upgradeSo,
+  ], { encoding: "utf8", timeout: 60_000 });
+  if (output.error) throw output.error;
+  if (output.status !== 0) {
+    const reason = output.stderr.includes("sbpf_version required")
+      ? "The validator rejected the upgrade ELF's SBPF version"
+      : "Solana CLI could not finalize the upgrade";
+    throw new Error(reason);
+  }
+  return JSON.parse(output.stdout).signature;
+}
+let qualifyingUpgrade;
+if (upgradeSo) {
+  await waitPast(openingSlot, "confirmed");
+  qualifyingUpgrade = upgrade();
+  assert.ok(qualifyingUpgrade, "Upgrade output did not include a signature");
+  console.log("In-window upgrade", qualifyingUpgrade);
+}
+await waitPast(endSlot, "finalized");
+if (upgradeSo) {
+  console.log("Late upgrade", upgrade());
+  await waitPast(BigInt(await connection.getSlot("confirmed")), "finalized");
+}
+await post("/api/verify/evaluate", {
+  rule: { ...rule, window: { ...rule.window, end_slot: (endSlot + 1n).toString() } }, anchorSignature,
+}, 422);
+const evaluated = await post("/api/verify/evaluate", { rule, anchorSignature });
+assert.equal(evaluated.evaluation.verdict, expectedVerdict, JSON.stringify(evaluated.evaluation));
+if (qualifyingUpgrade) {
+  const response = await fetch(args.rpc, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      jsonrpc: "2.0", id: 1, method: "getTransaction", params: [
+        qualifyingUpgrade, { commitment: "finalized", encoding: "json", maxSupportedTransactionVersion: 0 },
+      ],
+    }),
+  });
+  const { result } = await response.json();
+  assert.ok(result && result.meta.err === null);
+  const fixture = {
+    signature: qualifyingUpgrade, target: rule.target,
+    result: {
+      slot: result.slot, version: result.version,
+      meta: { err: null, fee: result.meta.fee, innerInstructions: result.meta.innerInstructions },
+      transaction: { signatures: result.transaction.signatures, message: {
+        accountKeys: result.transaction.message.accountKeys,
+        instructions: result.transaction.message.instructions,
+      } },
+    },
+  };
+  writeFileSync(process.env.RD_LOCAL_ARTIFACTS + "/upgrade-transaction.json", JSON.stringify(fixture, null, 2) + "\n");
+  assert.ok(evaluated.evaluation.checks.some((check) =>
+    check.reason === "UPGRADE_IN_WINDOW" && check.references.some((ref) => ref.value === qualifyingUpgrade)));
+}
+assert.equal(evaluated.market.settlement.status, "open");
+const published = await Promise.all([
+  post("/api/receipts", evaluated.envelope, 201),
+  post("/api/receipts", evaluated.envelope, 201),
+]);
+assert.equal(published[0].digest, published[1].digest);
+await post("/api/receipts", { ...evaluated.envelope, receipt_hash: "0".repeat(64) }, 422);
+const receiptHash = published[0].digest;
+const exported = await fetch(args.app + "/api/receipts/" + receiptHash);
+assert.equal(exported.status, 200);
+assert.deepEqual((await exported.json()).envelope, evaluated.envelope);
+
+const settlement = await post("/api/markets/settle-tx", {
+  resolver: signer, market: built.marketAddress, outcome: expectedVerdict, receiptHash,
+});
+const settlementSignature = await signAndFinalize(settlement);
+console.log("Finalized settle", settlementSignature);
+await post("/api/verify/evaluate", { rule, anchorSignature: settlementSignature }, 422);
+const duplicate = await post("/api/markets/settle-tx", {
+  resolver: signer, market: built.marketAddress, outcome: expectedVerdict, receiptHash,
+}, 409);
+assert.equal(duplicate.code, "ALREADY_SETTLED");
+const rechecked = await post("/api/verify/evaluate", { rule, anchorSignature });
+assert.equal(rechecked.evaluation.verdict, expectedVerdict);
+assert.equal(rechecked.market.settlement.outcome, expectedVerdict);
+assert.equal(rechecked.market.settlement.receipt_hash, receiptHash);
+console.log("Published receipt", receiptHash);
+execFileSync("pnpm", ["--filter", "@resolution-desk/web", "test:e2e", "live-receipt.spec.ts", "--output", process.env.RD_LOCAL_ARTIFACTS + "/chromium-receipt"], {
+  env: { ...process.env, RD_LIVE_RECEIPT_PATH: published[0].path, RD_LIVE_RECEIPT_VERDICT: expectedVerdict }, stdio: "inherit",
 });
 
-console.log(
-  JSON.stringify(
-    {
-      verdict: evaluation.verdict,
-      checks: evaluation.checks.map((c) => ({
-        id: c.id,
-        status: c.status,
-        reason: c.reason,
-      })),
+if (process.env.RD_TEST_BROWSER_OPERATOR === "1") {
+  execFileSync("pnpm", ["--filter", "@resolution-desk/web", "test:e2e", "operator-signing.spec.ts", "--output", process.env.RD_LOCAL_ARTIFACTS + "/chromium-operator"], {
+    env: {
+      ...process.env, RD_LIVE_RECEIPT_PATH: published[0].path, RD_TEST_SIGNER_PATH: args.operator,
+      RD_TEST_RPC_URL: args.rpc, RD_TEST_TARGET: args.target, RD_TEST_PROGRAMDATA: args.programdata,
     },
-    null,
-    2,
-  ),
-);
-
-// Genesis-loaded target keeps deploy slot 0 (≤ S) → state-backed NO (DEMO-05 shape).
-// DEMO-01 Upgrade-ix path stays open until runtime deploy/SBPF pairing works.
-if (evaluation.verdict !== "NO") {
-  console.error(`expected NO (unchanged target), got ${evaluation.verdict}`);
-  process.exit(1);
+    stdio: "inherit",
+  });
 }
-
-console.log("OK");

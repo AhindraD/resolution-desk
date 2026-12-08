@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Image from "next/image";
 import Link from "next/link";
 
 const NAV = [
@@ -11,19 +12,14 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="desk-shell min-h-screen">
       <header className="desk-rail sticky top-0 z-40">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="desk-rail-inner mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Link href="/" className="flex items-center gap-3">
-            <span
-              aria-hidden
-              className="grid h-8 w-8 place-items-center border border-[var(--signal)]/40 bg-[var(--signal-dim)] font-mono text-xs font-bold text-[var(--signal)]"
-            >
-              RD
-            </span>
-            <span className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
+            <Image src="/icon.png" width={36} height={36} alt="" unoptimized />
+            <span className="desk-brand font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
               Resolution Desk
             </span>
           </Link>
-          <nav aria-label="Primary" className="flex items-center gap-1 sm:gap-2">
+          <nav aria-label="Primary" className="desk-app-nav flex items-center gap-1 sm:gap-2">
             {NAV.map((item) => (
               <Link
                 key={item.href}
@@ -39,6 +35,10 @@ export function AppShell({ children }: { children: ReactNode }) {
                 verifier live
               </span>
             </span>
+          </nav>
+          <nav aria-label="Primary" className="desk-landing-nav">
+            <Link href="/#how-it-works">How it works</Link>
+            <Link href="/operator">Open operator</Link>
           </nav>
         </div>
       </header>

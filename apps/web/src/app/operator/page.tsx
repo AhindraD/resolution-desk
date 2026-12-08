@@ -8,7 +8,7 @@ import { useState } from "react";
 
 import { StatusChip } from "@/components/StatusChip";
 import { buildDemoEnvelope } from "@/lib/demo-receipt";
-import golden from "@resolution-desk/verifier/fixtures/golden-v1.json";
+import { base64ToBytes, type ReceiptEnvelopeV1, type RuleV1 } from "@resolution-desk/verifier";
 
 type PublishState =
   | { status: "idle" }
@@ -30,6 +30,7 @@ export default function OperatorPage() {
     "MATCH",
   );
   const [publish, setPublish] = useState<PublishState>({ status: "idle" });
+  const [livePublish, setLivePublish] = useState<PublishState>({ status: "idle" });
   const [createState, setCreateState] = useState<TxState>({ status: "idle" });
   const [settleState, setSettleState] = useState<TxState>({ status: "idle" });
   const [evaluateState, setEvaluateState] = useState<
@@ -45,21 +46,24 @@ export default function OperatorPage() {
   const [marketId, setMarketId] = useState("1");
   const [startSlot, setStartSlot] = useState("200");
   const [endSlot, setEndSlot] = useState("300");
-  const [capturedDeploySlot, setCapturedDeploySlot] = useState("50");
-  const [ruleHash, setRuleHash] = useState(golden.rule_hash);
+  const [anchoredRule, setAnchoredRule] = useState<RuleV1 | null>(null);
+  const [liveReceipt, setLiveReceipt] = useState<ReceiptEnvelopeV1 | null>(null);
+  const [ruleJson, setRuleJson] = useState("");
+  const [anchorSignature, setAnchorSignature] = useState("");
   const [marketAddress, setMarketAddress] = useState("");
   const [settleOutcome, setSettleOutcome] = useState<"YES" | "NO">("YES");
-  const [receiptHash, setReceiptHash] = useState(golden.receipt_hash);
+  const [receiptHash, setReceiptHash] = useState("");
 
   const preview = buildDemoEnvelope(comparison);
 
-  async function onPublish() {
-    setPublish({ status: "progress" });
+  async function onPublish(envelope: ReceiptEnvelopeV1 = preview) {
+    const update = envelope === liveReceipt ? setLivePublish : setPublish;
+    update({ status: "progress" });
     try {
       const response = await fetch("/api/receipts", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify(preview),
+        body: JSON.stringify(envelope),
       });
       const body = (await response.json()) as {
         ok: boolean;
@@ -68,20 +72,20 @@ export default function OperatorPage() {
         error?: string;
       };
       if (!response.ok || !body.ok || !body.digest || !body.path) {
-        setPublish({
+        update({
           status: "error",
           message: body.error ?? `Publish failed (${response.status})`,
         });
         return;
       }
-      setPublish({
+      update({
         status: "ready",
         digest: body.digest,
         path: body.path,
       });
-      setReceiptHash(body.digest);
+      if (envelope === liveReceipt) setReceiptHash(body.digest);
     } catch (error) {
-      setPublish({
+      update({
         status: "error",
         message: error instanceof Error ? error.message : String(error),
       });
@@ -89,26 +93,29 @@ export default function OperatorPage() {
   }
 
   async function signAndSend(
-    transactionBase64: string,
+    built: { transactionBase64: string; genesisHash: string; recentBlockhash: string; lastValidBlockHeight: number },
   ): Promise<string> {
     if (!signTransaction || !publicKey) {
       throw new Error("Connect an operator wallet first");
     }
-    const tx = Transaction.from(Buffer.from(transactionBase64, "base64"));
+    if (await connection.getGenesisHash() !== built.genesisHash) {
+      throw new Error("Wallet RPC cluster differs from the transaction cluster");
+    }
+    const tx = Transaction.from(base64ToBytes(built.transactionBase64));
     const signed = await signTransaction(tx);
     const signature = await connection.sendRawTransaction(signed.serialize(), {
       skipPreflight: false,
       preflightCommitment: "confirmed",
     });
-    const latest = await connection.getLatestBlockhash("confirmed");
-    await connection.confirmTransaction(
+    const confirmation = await connection.confirmTransaction(
       {
         signature,
-        blockhash: latest.blockhash,
-        lastValidBlockHeight: latest.lastValidBlockHeight,
+        blockhash: built.recentBlockhash,
+        lastValidBlockHeight: built.lastValidBlockHeight,
       },
-      "confirmed",
+      "finalized",
     );
+    if (confirmation.value.err) throw new Error("Transaction failed on chain");
     return signature;
   }
 
@@ -128,10 +135,8 @@ export default function OperatorPage() {
           targetProgram,
           targetProgramdata,
           marketId,
-          ruleHash,
           startSlot,
           endSlot,
-          capturedDeploySlot,
         }),
       });
       const body = (await response.json()) as {
@@ -139,9 +144,13 @@ export default function OperatorPage() {
         error?: string;
         code?: string;
         transactionBase64?: string;
+        genesisHash?: string;
+        recentBlockhash?: string;
+        lastValidBlockHeight?: number;
         marketAddress?: string;
+        rule?: RuleV1;
       };
-      if (!response.ok || !body.ok || !body.transactionBase64) {
+      if (!response.ok || !body.ok || !body.transactionBase64 || !body.genesisHash || !body.recentBlockhash || body.lastValidBlockHeight === undefined) {
         setCreateState({
           status: "error",
           message: body.error ?? body.code ?? `create-tx failed (${response.status})`,
@@ -149,7 +158,16 @@ export default function OperatorPage() {
         return;
       }
       setCreateState({ status: "progress", step: "Awaiting wallet signature…" });
-      const signature = await signAndSend(body.transactionBase64);
+      const signature = await signAndSend({
+        transactionBase64: body.transactionBase64, genesisHash: body.genesisHash,
+        recentBlockhash: body.recentBlockhash, lastValidBlockHeight: body.lastValidBlockHeight,
+      });
+      if (body.rule) {
+        setAnchoredRule(body.rule);
+        setRuleJson(JSON.stringify(body.rule, null, 2));
+        setAnchorSignature(signature);
+        setLiveReceipt(null);
+      }
       if (body.marketAddress) {
         setMarketAddress(body.marketAddress);
       }
@@ -188,8 +206,11 @@ export default function OperatorPage() {
         error?: string;
         code?: string;
         transactionBase64?: string;
+        genesisHash?: string;
+        recentBlockhash?: string;
+        lastValidBlockHeight?: number;
       };
-      if (!response.ok || !body.ok || !body.transactionBase64) {
+      if (!response.ok || !body.ok || !body.transactionBase64 || !body.genesisHash || !body.recentBlockhash || body.lastValidBlockHeight === undefined) {
         setSettleState({
           status: "error",
           message: body.error ?? body.code ?? `settle-tx failed (${response.status})`,
@@ -197,7 +218,10 @@ export default function OperatorPage() {
         return;
       }
       setSettleState({ status: "progress", step: "Awaiting wallet signature…" });
-      const signature = await signAndSend(body.transactionBase64);
+      const signature = await signAndSend({
+        transactionBase64: body.transactionBase64, genesisHash: body.genesisHash,
+        recentBlockhash: body.recentBlockhash, lastValidBlockHeight: body.lastValidBlockHeight,
+      });
       setSettleState({ status: "ready", signature });
     } catch (error) {
       setSettleState({
@@ -277,14 +301,6 @@ export default function OperatorPage() {
             />
           </div>
           <div className="desk-field">
-            <label htmlFor="capturedDeploySlot">Captured deploy slot</label>
-            <input
-              id="capturedDeploySlot"
-              value={capturedDeploySlot}
-              onChange={(e) => setCapturedDeploySlot(e.target.value)}
-            />
-          </div>
-          <div className="desk-field">
             <label htmlFor="startSlot">Opening slot S</label>
             <input
               id="startSlot"
@@ -298,14 +314,6 @@ export default function OperatorPage() {
               id="endSlot"
               value={endSlot}
               onChange={(e) => setEndSlot(e.target.value)}
-            />
-          </div>
-          <div className="desk-field sm:col-span-2">
-            <label htmlFor="ruleHash">Rule hash</label>
-            <input
-              id="ruleHash"
-              value={ruleHash}
-              onChange={(e) => setRuleHash(e.target.value)}
             />
           </div>
         </div>
@@ -336,7 +344,7 @@ export default function OperatorPage() {
 
       <section className="desk-panel space-y-4 p-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold">2. Publish receipt</h2>
+          <h2 className="font-display text-xl font-semibold">Demo receipts</h2>
           <div className="flex flex-wrap gap-2">
             <StatusChip label={preview.receipt_core.evaluation.verdict} />
             {preview.settlement_observation ? (
@@ -411,11 +419,22 @@ export default function OperatorPage() {
       </section>
 
       <section className="desk-panel space-y-4 p-5">
-        <h2 className="font-display text-xl font-semibold">2b. Evaluate evidence</h2>
+        <h2 className="font-display text-xl font-semibold">2. Evaluate and publish</h2>
         <p className="text-sm text-[var(--ink-muted)]">
-          Runs the shared collector against server RPC for the form&apos;s target
-          and window. Requires configured Solana env.
+          Keep the rule and creation signature to resume after the cutoff.
         </p>
+        <div className="desk-field">
+          <label htmlFor="ruleJson">Committed rule JSON</label>
+          <textarea id="ruleJson" value={ruleJson} onChange={(e) => {
+            setRuleJson(e.target.value); setAnchoredRule(null); setLiveReceipt(null);
+          }} />
+        </div>
+        <div className="desk-field">
+          <label htmlFor="anchorSignature">Finalized creation signature</label>
+          <input id="anchorSignature" value={anchorSignature} onChange={(e) => {
+            setAnchorSignature(e.target.value); setLiveReceipt(null);
+          }} />
+        </div>
         <button
           type="button"
           className="desk-btn desk-btn-ghost"
@@ -423,39 +442,22 @@ export default function OperatorPage() {
           onClick={() => {
             void (async () => {
               setEvaluateState({ status: "progress" });
+              setLivePublish({ status: "idle" });
               try {
-                const operatorPk =
-                  publicKey?.toBase58() ?? golden.rule.market.operator;
-                const rule = {
-                  ...golden.rule,
-                  market: {
-                    ...golden.rule.market,
-                    operator: operatorPk,
-                    resolver: resolver || operatorPk,
-                    address: marketAddress || golden.rule.market.address,
-                    id: marketId,
-                  },
-                  target: {
-                    program: targetProgram || golden.rule.target.program,
-                    programdata:
-                      targetProgramdata || golden.rule.target.programdata,
-                  },
-                  window: {
-                    start_slot: startSlot,
-                    end_slot: endSlot,
-                  },
-                };
+                setLiveReceipt(null);
+                const rule: unknown = anchoredRule ?? JSON.parse(ruleJson);
                 const response = await fetch("/api/verify/evaluate", {
                   method: "POST",
                   headers: { "content-type": "application/json" },
-                  body: JSON.stringify({ rule, anchorPreWindow: true }),
+                  body: JSON.stringify({ rule, anchorSignature: anchorSignature.trim() }),
                 });
                 const body = (await response.json()) as {
                   ok: boolean;
                   error?: string;
+                  envelope?: ReceiptEnvelopeV1;
                   evaluation?: { verdict: string; checks: unknown[] };
                 };
-                if (!response.ok || !body.ok || !body.evaluation) {
+                if (!response.ok || !body.ok || !body.evaluation || !body.envelope) {
                   setEvaluateState({
                     status: "error",
                     message:
@@ -463,6 +465,8 @@ export default function OperatorPage() {
                   });
                   return;
                 }
+                setLiveReceipt(body.envelope);
+                setMarketAddress(body.envelope.receipt_core.rule.market.address);
                 setEvaluateState({
                   status: "ready",
                   verdict: body.evaluation.verdict,
@@ -482,6 +486,16 @@ export default function OperatorPage() {
             ? "Evaluating…"
             : "Evaluate against RPC"}
         </button>
+        {liveReceipt && liveReceipt.receipt_core.evaluation.verdict !== "PENDING" ? (
+          <button type="button" className="desk-btn desk-btn-primary"
+            disabled={livePublish.status === "progress"} onClick={() => void onPublish(liveReceipt)}>
+            Publish live receipt
+          </button>
+        ) : null}
+        {livePublish.status === "ready" ? (
+          <p role="status">Published <Link className="underline" href={livePublish.path}>{livePublish.path}</Link></p>
+        ) : null}
+        {livePublish.status === "error" ? <p role="alert">{livePublish.message}</p> : null}
         {evaluateState.status === "error" ? (
           <p role="alert" className="font-mono text-sm text-[var(--danger)]">
             {evaluateState.message}

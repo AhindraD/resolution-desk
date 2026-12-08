@@ -357,3 +357,49 @@ a {
   color: var(--ink) !important;
   border: 1px solid var(--line) !important;
 }
+
+.desk-landing-nav {
+  display: none;
+}
+
+.desk-shell:has([data-settlement-landing]) .desk-rail {
+  background: #100c16;
+  border-color: #35252e;
+}
+
+.desk-shell:has([data-settlement-landing]) .desk-rail-inner {
+  width: min(100% - clamp(2.5rem, 8vw, 8rem), 92rem);
+  max-width: none;
+  padding-inline: 0;
+}
+
+.desk-shell:has([data-settlement-landing]) .desk-app-nav {
+  display: none;
+}
+
+.desk-shell:has([data-settlement-landing]) .desk-landing-nav {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.35rem clamp(0.65rem, 3vw, 2rem);
+  font-size: clamp(0.75rem, 1.7vw, 1rem);
+}
+
+.desk-landing-nav a:hover {
+  color: #ffbc87;
+}
+
+@media (max-width: 480px) {
+  .desk-shell:has([data-settlement-landing]) .desk-brand {
+    max-width: 6rem;
+    font-size: 0.88rem;
+    line-height: 1.12;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-live-dot {
+    animation: none;
+  }
+}

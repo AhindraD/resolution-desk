@@ -43,13 +43,13 @@ describe("desk program codecs", () => {
     const ruleHash = hexToBytes32(
       "80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0",
     );
-    const createData = encodeCreateMarketData({
+    const createData = Buffer.from(encodeCreateMarketData({
       marketId: 1n,
       ruleHash,
       startSlot: 100n,
       endSlot: 200n,
       capturedDeploySlot: 50n,
-    });
+    }));
     expect(createData.subarray(0, 8)).toEqual(
       Buffer.from(CREATE_MARKET_DISCRIMINATOR),
     );

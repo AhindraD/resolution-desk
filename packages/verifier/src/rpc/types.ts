@@ -46,6 +46,7 @@ export type RpcTransaction = {
   slot: bigint;
   blockTime: number | null;
   version: "legacy" | number;
+  signatures?: string[];
   meta: RpcTransactionMeta | null;
   message: {
     accountKeys: string[];

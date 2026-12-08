@@ -5,6 +5,7 @@ import {
   hashReceiptCore,
   hashRule,
 } from "@resolution-desk/verifier";
+import golden from "@resolution-desk/verifier/fixtures/golden-v1.json";
 import { useEffect, useState } from "react";
 
 import { LiveSettlementPanel } from "./LiveSettlementPanel";
@@ -41,7 +42,9 @@ export function ReceiptView({
   staged = false,
   stagedLabel,
 }: ReceiptViewProps) {
-  const { receipt_core: core, settlement_observation: settlement } = envelope;
+  const { receipt_core: core } = envelope;
+  const isDemo = envelope.receipt_hash === golden.receipt_hash;
+  const settlement = isDemo ? envelope.settlement_observation : undefined;
   const [recompute, setRecompute] = useState<RecomputeState>({
     status: "progress",
   });
@@ -99,6 +102,7 @@ export function ReceiptView({
             {copied ? "Copied" : "Copy share link"}
           </button>
         </div>
+        {isDemo && !staged ? <StatusChip label="Synthetic demo receipt" tone="warn" /> : null}
         {staged ? (
           <p
             role="status"
@@ -132,14 +136,7 @@ export function ReceiptView({
               <StatusChip label={`resolver ${settlement.outcome}`} tone={settlement.outcome === "YES" ? "yes" : "no"} />
             ) : null}
           </div>
-        ) : (
-          <div className="border-t border-[var(--line)] pt-4">
-            <StatusChip label="UNVERIFIABLE" tone="unverifiable" />
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">
-              No settlement observation on this receipt.
-            </p>
-          </div>
-        )}
+        ) : null}
       </section>
 
       <section className="desk-panel space-y-3 p-5" aria-labelledby="rule-heading">
@@ -166,6 +163,10 @@ export function ReceiptView({
             <dd className="desk-mono" title={core.rule.target.program}>
               {shortAddr(core.rule.target.program, 6)}
             </dd>
+          </div>
+          <div className="sm:col-span-2">
+            <dt className="desk-kicker">Creation transaction · slot {core.anchor.slot}</dt>
+            <dd className="desk-mono">{core.anchor.signature}</dd>
           </div>
           <div className="sm:col-span-2">
             <dt className="desk-kicker">Rule hash</dt>
@@ -221,11 +222,9 @@ export function ReceiptView({
         ) : null}
       </section>
 
-      <LiveSettlementPanel
-        marketAddress={core.rule.market.address}
-        evidenceVerdict={core.evaluation.verdict}
-        publishedReceiptHash={envelope.receipt_hash}
-      />
+      {!isDemo && recompute.status === "ready" && recompute.ruleMatch && recompute.receiptMatch ? (
+        <LiveSettlementPanel core={core} publishedReceiptHash={envelope.receipt_hash} />
+      ) : null}
 
       <section className="desk-panel space-y-3 p-5" aria-labelledby="recompute-heading">
         <h2 id="recompute-heading" className="font-display text-xl font-semibold">

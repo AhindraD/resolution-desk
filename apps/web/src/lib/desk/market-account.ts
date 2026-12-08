@@ -2,6 +2,8 @@ import { PublicKey } from "@solana/web3.js";
 
 import { bytesToHex } from "./program";
 
+export const MARKET_DISCRIMINATOR = Uint8Array.of(219, 190, 213, 55, 0, 227, 198, 154);
+
 export type DecodedMarket = {
   version: number;
   bump: number;
@@ -39,11 +41,15 @@ function readPubkey(data: Uint8Array, offset: number): PublicKey {
  * Settlement enum is stored with Anchor's enum discriminant (0=Open, 1=Settled).
  */
 export function decodeMarketAccount(data: Uint8Array): DecodedMarket {
-  // discriminator(8) + version(1) + bump(1) + market_id(8) + 5*pubkey(160) + rule(32)
+  // discriminator(8) + version(1) + bump(1) + market_id(8) + 4*pubkey(128) + rule(32)
   // + 4*u64(32) + settlement enum
-  const minOpen = 8 + 1 + 1 + 8 + 32 * 5 + 32 + 8 * 4 + 1;
+  const minOpen = 8 + 1 + 1 + 8 + 32 * 4 + 32 + 8 * 4 + 1;
   if (data.length < minOpen) {
     throw new Error(`Market account too short: ${data.length}`);
+  }
+
+  if (!MARKET_DISCRIMINATOR.every((byte, i) => data[i] === byte) || data[8] !== 1) {
+    throw new Error("Unsupported Market discriminator or version");
   }
 
   let o = 8;
@@ -82,6 +88,7 @@ export function decodeMarketAccount(data: Uint8Array): DecodedMarket {
       throw new Error("Market settled variant truncated");
     }
     const outcomeTag = data[o]!;
+    if (outcomeTag !== 0 && outcomeTag !== 1) throw new Error("Unknown settlement outcome");
     o += 1;
     const receiptHash = bytesToHex(data.subarray(o, o + 32));
     o += 32;

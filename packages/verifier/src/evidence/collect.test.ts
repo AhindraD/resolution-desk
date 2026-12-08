@@ -36,13 +36,14 @@ const rule = parseRuleV1(golden.rule);
 function account(
   data: Uint8Array,
   slot = 210n,
+  executable = true,
 ): RpcAccountInfo {
   return {
     contextSlot: slot,
     value: {
       data,
       owner: BPF_LOADER_UPGRADEABLE_PROGRAM_ID,
-      executable: true,
+      executable,
       lamports: 1n,
     },
   };
@@ -85,6 +86,7 @@ function makeRpc(overrides?: {
   transactions?: Record<string, RpcTransaction | null>;
   deploySlot?: bigint;
   failSignatures?: boolean;
+  accountContextSlot?: bigint;
 }): SolanaRpcReader {
   const deploySlot = overrides?.deploySlot ?? 90n;
   const signatures =
@@ -115,6 +117,8 @@ function makeRpc(overrides?: {
             slot: deploySlot,
             upgradeAuthorityAddress: rule.market.operator,
           }),
+          overrides?.accountContextSlot ?? 210n,
+          false,
         );
       }
       return { contextSlot: 210n, value: null };
@@ -144,6 +148,7 @@ describe("collectAndEvaluateProgramUpgrade", () => {
       rule,
       expectedGenesisHash: rule.network.genesis_hash,
       anchorPreWindow: true,
+      anchorCreationSlot: 95n,
     });
     expect(result.verdict).toBe("YES");
     expect(result.qualifyingUpgrades).toHaveLength(1);
@@ -158,6 +163,7 @@ describe("collectAndEvaluateProgramUpgrade", () => {
       rule,
       expectedGenesisHash: rule.network.genesis_hash,
       anchorPreWindow: true,
+      anchorCreationSlot: 95n,
     });
     expect(result.verdict).toBe("NO");
     expect(
@@ -165,6 +171,15 @@ describe("collectAndEvaluateProgramUpgrade", () => {
         (check) => check.reason === "STATE_UNCHANGED_THROUGH_CUTOFF",
       ),
     ).toBe(true);
+  });
+
+  it("does not infer NO from a stale ProgramData snapshot", async () => {
+    const result = await collectAndEvaluateProgramUpgrade({
+      rpc: makeRpc({ signatures: [], accountContextSlot: 200n }),
+      rule, expectedGenesisHash: rule.network.genesis_hash,
+      anchorPreWindow: true, anchorCreationSlot: 95n,
+    });
+    expect(result.verdict).toBe("INCONCLUSIVE");
   });
 
   it("returns INCONCLUSIVE on retryable archive rate limits", async () => {
@@ -176,6 +191,7 @@ describe("collectAndEvaluateProgramUpgrade", () => {
       rule,
       expectedGenesisHash: rule.network.genesis_hash,
       anchorPreWindow: true,
+      anchorCreationSlot: 95n,
     });
     expect(result.verdict).toBe("INCONCLUSIVE");
   });
@@ -189,6 +205,7 @@ describe("collectAndEvaluateProgramUpgrade", () => {
       rule,
       expectedGenesisHash: rule.network.genesis_hash,
       anchorPreWindow: true,
+      anchorCreationSlot: 95n,
     });
     expect(result.verdict).toBe("INCONCLUSIVE");
     expect(result.coverage_gaps.length).toBeGreaterThan(0);

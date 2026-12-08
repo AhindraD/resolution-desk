@@ -1,0 +1,1 @@
+Independently checkable Solana prediction-market outcomes. Resolution Desk lets anyone verify whether a market's settlement matches the evidence on Solana, without trusting the operator's write-up, and without connecting a wallet.

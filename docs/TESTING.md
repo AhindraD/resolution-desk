@@ -105,3 +105,21 @@ nvm use 24.23.0
 5. Confirm verify error text has no secret/token material.
 
 Validator and browser steps are added when those packages/scripts exist.
+
+### Disposable validator and live Chromium
+
+Build the Anchor/LiteSVM artifact and production web app, then install Chromium once.
+
+```bash
+pnpm test:program
+pnpm build
+pnpm --filter @resolution-desk/web exec playwright install chromium
+pnpm test:local-smoke
+pnpm test:local-upgrade-smoke
+```
+
+The first smoke uses a genesis-loaded, already-deployed target. The upgrade variant builds a v3 upgrade payload and requests real in-window and late Loader-v3 upgrades. Both use a fresh ignored ledger, receipt database and local signer, and reserve loopback ports 8899 and 3100 by default. Override only those local ports with `RD_LOCAL_RPC_PORT` and `RD_PLAYWRIGHT_PORT`. The Chromium visitor verifies the exported live receipt and retries a deliberately injected 503. No browser wallet or devnet is used by these scripts.
+
+The recorded integration fixture at `fixtures/local-loader-v3-upgrade.json` is a minimized finalized transaction from the local Agave 4.1.2 rehearsal. It decodes the actual wire format and checks the target pair. The second integration test checks simultaneous publication and persists the first result across database connections. Run both with `pnpm test:integration` after building the verifier.
+
+To exercise browser signing with a local test wallet, build with `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and run `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` on the default RPC port. The injected wallet signs via the disposable test key in the Playwright process. Chromium receives signatures and the public key.

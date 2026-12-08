@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReceiptCoreV1 } from "@resolution-desk/verifier";
+import { useState } from "react";
 
+import { type RpcObservation } from "@/lib/desk/json-rpc-reader";
+import { recomputeReceiptEvidence } from "@/lib/desk/verification-observations";
 import { StatusChip } from "./StatusChip";
 
 type LiveSettlementPanelProps = {
-  marketAddress: string;
-  evidenceVerdict: string;
+  core: ReceiptCoreV1;
   publishedReceiptHash: string;
 };
 
@@ -14,6 +16,7 @@ type MarketPayload = {
   ok: boolean;
   error?: string;
   code?: string;
+  observations?: RpcObservation[];
   market?: {
     resolver: string;
     settlement:
@@ -28,12 +31,14 @@ type MarketPayload = {
 };
 
 type LiveState =
+  | { status: "idle" }
   | { status: "progress" }
   | { status: "error"; message: string; code?: string }
   | {
       status: "ready";
       comparison: "MATCH" | "MISMATCH" | "PENDING" | "UNVERIFIABLE";
       resolver: string;
+      recheck: ReceiptCoreV1["evaluation"];
       outcome?: "YES" | "NO";
       onChainReceiptHash?: string;
       receiptHashMatch?: boolean;
@@ -41,15 +46,17 @@ type LiveState =
     };
 
 function compare(
-  evidenceVerdict: string,
+  recheck: ReceiptCoreV1["evaluation"],
   market: NonNullable<MarketPayload["market"]>,
   publishedReceiptHash: string,
 ): LiveState {
+  const evidenceVerdict = recheck.verdict;
   if (market.settlement.status === "open") {
     return {
       status: "ready",
       comparison: "PENDING",
       resolver: market.resolver,
+      recheck,
     };
   }
 
@@ -58,11 +65,12 @@ function compare(
   const receiptHashMatch =
     onChainReceiptHash.toLowerCase() === publishedReceiptHash.toLowerCase();
 
-  if (evidenceVerdict !== "YES" && evidenceVerdict !== "NO") {
+  if (!receiptHashMatch || (evidenceVerdict !== "YES" && evidenceVerdict !== "NO")) {
     return {
       status: "ready",
       comparison: "UNVERIFIABLE",
       resolver: market.resolver,
+      recheck,
       outcome,
       onChainReceiptHash,
       receiptHashMatch,
@@ -74,6 +82,7 @@ function compare(
     status: "ready",
     comparison: evidenceVerdict === outcome ? "MATCH" : "MISMATCH",
     resolver: market.resolver,
+    recheck,
     outcome,
     onChainReceiptHash,
     receiptHashMatch,
@@ -82,66 +91,52 @@ function compare(
 }
 
 export function LiveSettlementPanel({
-  marketAddress,
-  evidenceVerdict,
+  core,
   publishedReceiptHash,
 }: LiveSettlementPanelProps) {
-  const [state, setState] = useState<LiveState>({ status: "progress" });
+  const [state, setState] = useState<LiveState>({ status: "idle" });
+  const marketAddress = core.rule.market.address;
 
-  useEffect(() => {
-    let cancelled = false;
-    void (async () => {
-      try {
-        const response = await fetch(`/api/markets/${marketAddress}`);
-        const body = (await response.json()) as MarketPayload;
-        if (cancelled) return;
-        if (!response.ok || !body.ok || !body.market) {
-          setState(
-            body.code
-              ? {
-                  status: "error",
-                  message:
-                    body.error ?? `Market read failed (${response.status})`,
-                  code: body.code,
-                }
-              : {
-                  status: "error",
-                  message:
-                    body.error ?? `Market read failed (${response.status})`,
-                },
-          );
-          return;
-        }
-        setState(compare(evidenceVerdict, body.market, publishedReceiptHash));
-      } catch (error) {
-        if (!cancelled) {
-          setState({
-            status: "error",
-            message: error instanceof Error ? error.message : String(error),
-          });
-        }
+  async function recheck() {
+    setState({ status: "progress" });
+    try {
+      const response = await fetch("/api/verify/evaluate", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ rule: core.rule, anchorSignature: core.anchor.signature, includeObservations: true }),
+      });
+      const body = (await response.json()) as MarketPayload;
+      if (!response.ok || !body.ok || !body.observations) {
+        setState({ status: "error", message: body.error ?? "Finalized evidence is unavailable" });
+        return;
       }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [marketAddress, evidenceVerdict, publishedReceiptHash]);
+      const observed = await recomputeReceiptEvidence(core, body.observations);
+      setState(compare(observed.evaluation, observed.market, publishedReceiptHash));
+    } catch (error) {
+      setState({ status: "error", message: error instanceof Error ? error.message : "Verification request failed. Retry shortly." });
+    }
+  }
 
   return (
     <section className="desk-panel space-y-3 p-5" aria-labelledby="live-settle-heading">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 id="live-settle-heading" className="font-display text-xl font-semibold">
-          Live settlement (chain)
+          Finalized evidence and settlement
         </h2>
-        {state.status === "ready" ? (
-          <StatusChip label={state.comparison} />
+        {state.status === "ready" || state.status === "error" ? (
+          <StatusChip label={state.status === "ready" ? state.comparison : "UNVERIFIABLE"} />
         ) : null}
       </div>
       <p className="desk-mono text-[0.72rem]">{marketAddress}</p>
 
+      <button type="button" className="desk-btn desk-btn-ghost"
+        disabled={state.status === "progress"} onClick={() => void recheck()}>
+        {state.status === "error" ? "Retry verification" : "Recheck finalized evidence"}
+      </button>
+
       {state.status === "progress" ? (
         <p className="font-mono text-sm text-[var(--ink-muted)]">
-          Reading Market PDA…
+          Fetching and checking finalized evidence…
         </p>
       ) : null}
 
@@ -153,7 +148,15 @@ export function LiveSettlementPanel({
       ) : null}
 
       {state.status === "ready" ? (
-        <dl className="grid gap-3 sm:grid-cols-2">
+        <dl className="grid gap-3 sm:grid-cols-2" aria-live="polite">
+          <div>
+            <dt className="desk-kicker">Rechecked evidence</dt>
+            <dd>{state.recheck.verdict} at finalized slot {state.recheck.finalized_context_slot}</dd>
+            <dd>Published verdict {core.evaluation.verdict}</dd>
+            {state.recheck.checks.filter((check) => check.status === "unknown").map((check) => (
+              <dd key={check.id}>{check.reason}</dd>
+            ))}
+          </div>
           <div>
             <dt className="desk-kicker">Resolver authority</dt>
             <dd className="desk-mono text-[0.72rem]">{state.resolver}</dd>

@@ -44,6 +44,23 @@ pub mod resolution_desk {
         );
 
         let market = &mut ctx.accounts.market;
+        let programdata = &ctx.accounts.target_programdata;
+        require_keys_eq!(
+            *programdata.owner,
+            bpf_loader_upgradeable::id(),
+            ResolutionDeskError::BadTargetLinkage
+        );
+        let data = programdata.try_borrow_data()?;
+        require!(
+            !programdata.executable && data.len() >= 45 && data[..4] == 3u32.to_le_bytes(),
+            ResolutionDeskError::BadTargetLinkage
+        );
+        let deploy_slot = u64::from_le_bytes(data[4..12].try_into().unwrap());
+        require!(
+            deploy_slot == captured_deploy_slot,
+            ResolutionDeskError::BadTargetLinkage
+        );
+
         market.version = 1;
         market.bump = ctx.bumps.market;
         market.market_id = market_id;

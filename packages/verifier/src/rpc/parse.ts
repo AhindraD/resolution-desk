@@ -1,6 +1,7 @@
 import { z } from "zod";
 
-import { base64ToBytes } from "../loader/upgrade_ix.js";
+import { decodeBase58, isBase58Charset } from "../encoding/base58.js";
+import { base64ToBytes, bytesToBase64 } from "../loader/upgrade_ix.js";
 import { isCanonicalU64String, parseU64String } from "../encoding/u64.js";
 import {
   RpcReaderError,
@@ -171,7 +172,8 @@ export function parseGetTransactionResult(
   const instructionSchema = z.object({
     programIdIndex: z.number().int().nonnegative(),
     accounts: z.array(z.number().int().nonnegative()),
-    data: z.string(),
+    data: z.string().refine((value) => value === "" || isBase58Charset(value))
+      .transform((value) => value === "" ? "" : bytesToBase64(decodeBase58(value))),
   });
 
   const schema = z.object({
@@ -205,6 +207,7 @@ export function parseGetTransactionResult(
       })
       .nullable(),
     transaction: z.object({
+      signatures: z.array(z.string()).optional(),
       message: z.object({
         accountKeys: z.array(
           z.union([
@@ -244,6 +247,7 @@ export function parseGetTransactionResult(
     slot: slotToBigInt(parsed.data.slot, "slot"),
     blockTime: parsed.data.blockTime ?? null,
     version: parsed.data.version ?? "legacy",
+    ...(parsed.data.transaction.signatures ? { signatures: parsed.data.transaction.signatures } : {}),
     meta: parsed.data.meta
       ? {
           err: parsed.data.meta.err,

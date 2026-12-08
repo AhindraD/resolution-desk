@@ -23,9 +23,8 @@ function normalizeInstruction(
   if (!programId) {
     return null;
   }
-  const accounts = ix.accounts
-    .map((index) => accountKeys[index])
-    .filter((value): value is string => typeof value === "string");
+  if (ix.accounts.some((index) => accountKeys[index] === undefined)) return null;
+  const accounts = ix.accounts.map((index) => accountKeys[index]!);
   return {
     programId,
     accounts,
@@ -44,7 +43,8 @@ export function scanTransactionForUpgrades(input: {
   targetProgramdata: string;
 }): ScannedUpgrade[] {
   const { transaction } = input;
-  const successful = transaction.meta?.err == null;
+  const successful = transaction.meta?.err === null &&
+    (transaction.version === "legacy" || transaction.version === 0);
   const accountKeys = resolveAccountKeys(transaction);
   const found: ScannedUpgrade[] = [];
 

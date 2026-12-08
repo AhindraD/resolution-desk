@@ -1,69 +1,65 @@
-import {
-  VERIFIER_VERSION,
-  describeWindowPolicy,
-} from "@resolution-desk/verifier";
+import Image from "next/image";
 import Link from "next/link";
 
-import { StatusChip } from "../components/StatusChip";
+import artwork from "./settlement-comparator.webp";
+import styles from "./settlement-comparator.module.css";
+
+const steps = [
+  ["Commit the rule", "Anchor the market rule on Solana before the opening slot."],
+  ["Collect evidence", "Check finalized program state and upgrade transactions after cutoff."],
+  ["Compare settlement", "Re-run the receipt and compare its verdict with the resolver’s on-chain outcome."],
+] as const;
 
 export default function HomePage() {
   return (
-    <main className="relative overflow-hidden">
-      <div className="desk-hero-scan" aria-hidden />
-      <section className="mx-auto flex min-h-[calc(100vh-3.5rem)] max-w-6xl flex-col justify-center gap-10 px-4 py-16 sm:px-6">
-        <div className="max-w-3xl space-y-6">
-          <p className="desk-kicker">Solana · prediction integrity</p>
-          <h1 className="font-display text-5xl leading-[0.95] font-semibold tracking-tight text-[var(--ink)] sm:text-7xl">
-            Resolution
-            <span className="block text-[var(--signal)]">Desk</span>
-          </h1>
-          <p className="max-w-xl text-lg leading-relaxed text-[var(--ink-muted)]">
-            Commit the rule before the window. Derive the verdict from finalized
-            Loader-v3 evidence. Publish a receipt anyone can recompute — then
-            show whether settlement{" "}
-            <span className="text-[var(--ink)]">matches</span> or{" "}
-            <span className="text-[var(--danger)]">mismatches</span>.
-          </p>
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/operator" className="desk-btn desk-btn-primary">
-              Open operator
-            </Link>
-            <Link href="/r/demo" className="desk-btn desk-btn-ghost">
-              Inspect demo receipt
-            </Link>
-          </div>
-        </div>
-
-        <div className="grid gap-3 sm:grid-cols-3">
-          <div className="desk-panel p-4">
-            <p className="desk-kicker mb-2">Signal stack</p>
-            <div className="flex flex-wrap gap-2">
-              <StatusChip label="YES" tone="yes" />
-              <StatusChip label="MATCH" tone="match" />
-              <StatusChip label="PENDING" tone="pending" />
-              <StatusChip label="MISMATCH" tone="mismatch" />
-              <StatusChip label="INCONCLUSIVE" tone="inconclusive" />
+    <main className={styles.landing} data-settlement-landing>
+      <div className={styles.wrap}>
+        <section className={styles.hero} aria-labelledby="landing-title">
+          <div className={styles.copy}>
+            <h1 id="landing-title">Check what<br />settled.</h1>
+            <p>Check finalized Solana evidence against on-chain settlement.</p>
+            <div className={styles.actions}>
+              <Link href="/r/demo" className={styles.primary}>
+                Verify a receipt <span aria-hidden="true">↗</span>
+              </Link>
+              <Link href="#how-it-works" className={styles.secondary}>
+                See how it works
+              </Link>
             </div>
           </div>
-          <div className="desk-panel p-4">
-            <p className="desk-kicker mb-2">Verifier</p>
-            <p className="font-mono text-sm text-[var(--cyan)]">
-              v{VERIFIER_VERSION}
-            </p>
-            <p className="mt-2 text-sm text-[var(--ink-muted)]">
-              {describeWindowPolicy()}
-            </p>
+
+          <figure className={styles.visual}>
+            <Image
+              src={artwork}
+              alt="Two graphite plates engraved Evidence and Settlement meet at an amber seam."
+              preload
+              sizes="(min-width: 960px) 72vw, 100vw"
+              className={styles.artwork}
+            />
+            <figcaption className={styles.sample}>
+              <span>Demo comparison</span>
+              <strong>MATCH <span aria-hidden="true">✓</span></strong>
+            </figcaption>
+          </figure>
+
+          <div className={styles.receiptLine}>
+            <span>Public receipts · Wallet-free verification</span>
+            <Link href="/r/demo-mismatch">See a staged mismatch <span aria-hidden="true">↗</span></Link>
           </div>
-          <div className="desk-panel p-4">
-            <p className="desk-kicker mb-2">Visitor path</p>
-            <p className="text-sm text-[var(--ink-muted)]">
-              No wallet. Open{" "}
-              <span className="font-mono text-[var(--ink)]">/r/[id]</span>,
-              re-run checks, compare settlement authority to evidence.
-            </p>
-          </div>
-        </div>
-      </section>
+        </section>
+
+        <section className={styles.workflow} id="how-it-works" aria-labelledby="workflow-title">
+          <h2 id="workflow-title">How it works</h2>
+          <ol>
+            {steps.map(([label, detail]) => (
+              <li key={label}>
+                <h3>{label}</h3>
+                <p>{detail}</p>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
     </main>
   );
 }

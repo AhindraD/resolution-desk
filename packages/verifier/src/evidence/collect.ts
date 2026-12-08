@@ -31,6 +31,7 @@ export type CollectAndEvaluateInput = {
   rule: RuleV1;
   expectedGenesisHash: string;
   anchorPreWindow: boolean;
+  anchorCreationSlot?: bigint;
   config?: Partial<CollectConfig>;
 };
 
@@ -52,7 +53,7 @@ export async function collectAndEvaluateProgramUpgrade(
   };
 
   const genesis = await input.rpc.getGenesisHash();
-  const clusterMatches = genesis === input.expectedGenesisHash;
+  const clusterMatches = genesis === input.expectedGenesisHash && genesis === input.rule.network.genesis_hash;
   const finalizedContextSlot = await input.rpc.getSlot("finalized");
   const startSlot = parseU64String(input.rule.window.start_slot);
   const endSlot = parseU64String(input.rule.window.end_slot);
@@ -76,6 +77,7 @@ export async function collectAndEvaluateProgramUpgrade(
     if (!programInfo.value || !programdataInfo.value) {
       closedOrMigrated = true;
     } else if (
+      !programInfo.value.executable || programdataInfo.value.executable ||
       programInfo.value.owner !== BPF_LOADER_UPGRADEABLE_PROGRAM_ID ||
       programdataInfo.value.owner !== BPF_LOADER_UPGRADEABLE_PROGRAM_ID
     ) {
@@ -91,7 +93,11 @@ export async function collectAndEvaluateProgramUpgrade(
       targetLinked = true;
       latestDeploySlot = linked.programdata.slot;
       // State-backed conclusions require a finalized snapshot beyond cutoff.
-      continuityThroughContext = finalizedContextSlot > endSlot;
+      continuityThroughContext = input.anchorCreationSlot !== undefined &&
+        latestDeploySlot <= input.anchorCreationSlot &&
+        latestDeploySlot <= programdataInfo.contextSlot &&
+        programInfo.contextSlot > endSlot && programdataInfo.contextSlot > endSlot &&
+        finalizedContextSlot > endSlot;
     }
   } catch (error) {
     if (error instanceof LoaderV3ParseError) {
@@ -111,7 +117,7 @@ export async function collectAndEvaluateProgramUpgrade(
   const gaps: CoverageGap[] = [];
   const completeForNo = false;
 
-  if (!rpcFailure) {
+  if (clusterMatches && input.anchorPreWindow && finalizedContextSlot > endSlot) {
     try {
       let before: string | undefined;
       let pages = 0;
@@ -153,7 +159,9 @@ export async function collectAndEvaluateProgramUpgrade(
             maxSupportedTransactionVersion: 0,
           });
           fetchedTx += 1;
-          if (tx === null) {
+          if (!tx || !tx.meta || tx.slot !== entry.slot ||
+              (tx.signatures && tx.signatures[0] !== entry.signature) ||
+              (tx.version !== "legacy" && tx.version !== 0)) {
             gaps.push({
               start_slot: entry.slot.toString(10),
               end_slot: entry.slot.toString(10),
@@ -203,6 +211,10 @@ export async function collectAndEvaluateProgramUpgrade(
           retryable: error.retryable,
           reason: error.kind.toUpperCase(),
         };
+        gaps.push({
+          start_slot: (startSlot + 1n).toString(), end_slot: endSlot.toString(),
+          reason: error.kind.toUpperCase(),
+        });
       } else {
         throw error;
       }

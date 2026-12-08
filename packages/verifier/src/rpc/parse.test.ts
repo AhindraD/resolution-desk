@@ -109,7 +109,7 @@ describe("parseGetTransactionResult", () => {
               {
                 programIdIndex: 3,
                 accounts: [0, 1],
-                data: "AwAAAA==",
+                data: "5Sxr3",
               },
             ],
           },
@@ -126,7 +126,7 @@ describe("parseGetTransactionResult", () => {
             {
               programIdIndex: 2,
               accounts: [0, 1],
-              data: "AwAAAA==",
+              data: "5Sxr3",
             },
           ],
         },

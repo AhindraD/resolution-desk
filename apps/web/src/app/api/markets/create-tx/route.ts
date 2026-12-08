@@ -1,3 +1,4 @@
+import { hashRule, linkProgramToProgramData, parseRuleV1 } from "@resolution-desk/verifier";
 import { PublicKey } from "@solana/web3.js";
 import { NextResponse } from "next/server";
 
@@ -6,6 +7,7 @@ import {
   buildCreateMarketInstruction,
   deriveMarketPda,
   hexToBytes32,
+  RESOLUTION_DESK_PROGRAM_ID,
 } from "@/lib/desk/program";
 import { readRpcConfig } from "@/lib/rpc-config";
 
@@ -17,10 +19,8 @@ type CreateTxBody = {
   targetProgram?: string;
   targetProgramdata?: string;
   marketId?: string;
-  ruleHash?: string;
   startSlot?: string;
   endSlot?: string;
-  capturedDeploySlot?: string;
 };
 
 function parsePubkey(label: string, value: string | undefined): PublicKey {
@@ -54,6 +54,10 @@ export async function POST(request: Request) {
     );
   }
 
+  if (config.cluster !== "local" && config.cluster !== "devnet") {
+    return NextResponse.json({ ok: false, error: "Market writes require local or devnet configuration" }, { status: 403 });
+  }
+
   let body: CreateTxBody;
   try {
     body = (await request.json()) as CreateTxBody;
@@ -75,11 +79,7 @@ export async function POST(request: Request) {
     const marketId = parseU64("marketId", body.marketId);
     const startSlot = parseU64("startSlot", body.startSlot);
     const endSlot = parseU64("endSlot", body.endSlot);
-    const capturedDeploySlot = parseU64(
-      "capturedDeploySlot",
-      body.capturedDeploySlot,
-    );
-    const ruleHash = hexToBytes32(body.ruleHash ?? "");
+
 
     if (!(startSlot < endSlot)) {
       return NextResponse.json(
@@ -93,6 +93,38 @@ export async function POST(request: Request) {
     }
 
     const [marketAddress] = deriveMarketPda(operator, marketId);
+    const rule = parseRuleV1({
+      version: 1,
+      market_type: "program_upgrade_in_window",
+      market: {
+        id: marketId.toString(), operator: operator.toBase58(), resolver: resolver.toBase58(),
+        program_id: RESOLUTION_DESK_PROGRAM_ID.toBase58(), address: marketAddress.toBase58(),
+      },
+      network: { cluster: config.cluster, genesis_hash: config.genesisHash },
+      target: { program: targetProgram.toBase58(), programdata: targetProgramdata.toBase58() },
+      window: { start_slot: startSlot.toString(), end_slot: endSlot.toString() },
+      predicate: "loader_v3_successful_upgrade_v1",
+      evidence_policy: "finalized_loader_v3_v1",
+      fallback: { on_inconclusive: "manual_review" },
+    });
+    const ruleHash = hexToBytes32(await hashRule(rule));
+    const connection = connectionFromRpcUrl(config.rpcUrl);
+    if (await connection.getGenesisHash() !== config.genesisHash) {
+      return NextResponse.json({ ok: false, error: "RPC cluster mismatch" }, { status: 503 });
+    }
+    const target = await connection.getMultipleAccountsInfoAndContext(
+      [targetProgram, targetProgramdata], { commitment: "finalized", dataSlice: { offset: 0, length: 45 } },
+    );
+    const [program, programdata] = target.value;
+    if (!program?.executable || !programdata || programdata.executable) {
+      throw new Error("Expected a live Loader-v3 Program and ProgramData pair");
+    }
+    const { programdata: linked } = linkProgramToProgramData({
+      programOwner: program.owner.toBase58(), programDataOwner: programdata.owner.toBase58(),
+      programData: program.data, programdataData: programdata.data,
+      expectedProgramdataAddress: targetProgramdata.toBase58(),
+    });
+    const capturedDeploySlot = linked.slot;
     const ix = buildCreateMarketInstruction({
       marketId,
       ruleHash,
@@ -105,7 +137,6 @@ export async function POST(request: Request) {
       targetProgramdata,
     });
 
-    const connection = connectionFromRpcUrl(config.rpcUrl);
     const built = await buildUnsignedTransaction({
       connection,
       feePayer: operator,
@@ -115,6 +146,8 @@ export async function POST(request: Request) {
     return NextResponse.json({
       ok: true,
       cluster: config.cluster,
+      genesisHash: config.genesisHash,
+      rule,
       marketAddress: marketAddress.toBase58(),
       ...built,
     });

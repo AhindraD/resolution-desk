@@ -1,7 +1,7 @@
 import { Keypair } from "@solana/web3.js";
 import { describe, expect, it } from "vitest";
 
-import { decodeMarketAccount, marketToJson } from "./market-account";
+import { MARKET_DISCRIMINATOR, decodeMarketAccount, marketToJson } from "./market-account";
 
 function writeU64(buf: Uint8Array, offset: number, value: bigint): void {
   new DataView(buf.buffer, buf.byteOffset, buf.byteLength).setBigUint64(
@@ -17,7 +17,8 @@ describe("decodeMarketAccount", () => {
     const resolver = Keypair.generate().publicKey;
     const target = Keypair.generate().publicKey;
     const programdata = Keypair.generate().publicKey;
-    const data = new Uint8Array(8 + 1 + 1 + 8 + 32 * 5 + 32 + 8 * 4 + 1);
+    const data = new Uint8Array(8 + 1 + 1 + 8 + 32 * 4 + 32 + 8 * 4 + 1);
+    data.set(MARKET_DISCRIMINATOR);
     let o = 8;
     data[o++] = 1;
     data[o++] = 255;
@@ -55,7 +56,8 @@ describe("decodeMarketAccount", () => {
     const resolver = Keypair.generate().publicKey;
     const target = Keypair.generate().publicKey;
     const programdata = Keypair.generate().publicKey;
-    const data = new Uint8Array(8 + 1 + 1 + 8 + 32 * 5 + 32 + 8 * 4 + 1 + 1 + 32 + 8);
+    const data = new Uint8Array(8 + 1 + 1 + 8 + 32 * 4 + 32 + 8 * 4 + 1 + 1 + 32 + 8);
+    data.set(MARKET_DISCRIMINATOR);
     let o = 8;
     data[o++] = 1;
     data[o++] = 1;

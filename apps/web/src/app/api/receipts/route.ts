@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+import { readBoundedJson, RequestBodyTooLarge } from "@/lib/request-json";
+
 import {
   ReceiptStoreError,
   listReceiptDigests,
@@ -16,8 +18,11 @@ export async function GET() {
 export async function POST(request: Request) {
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readBoundedJson(request, 262_144);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) {
+      return NextResponse.json({ ok: false, code: "REQUEST_TOO_LARGE" }, { status: 413 });
+    }
     return NextResponse.json(
       { ok: false, code: "INVALID_JSON", error: "Request body must be JSON" },
       { status: 400 },
@@ -42,6 +47,9 @@ export async function POST(request: Request) {
         { status: error.code === "DIGEST_MISMATCH" ? 422 : 400 },
       );
     }
-    throw error;
+    return NextResponse.json(
+      { ok: false, code: "RECEIPT_STORAGE_UNAVAILABLE", error: "Receipt storage is unavailable. Retry shortly." },
+      { status: 503 },
+    );
   }
 }

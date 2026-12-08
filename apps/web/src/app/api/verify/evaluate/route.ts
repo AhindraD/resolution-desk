@@ -1,50 +1,29 @@
 import { NextResponse } from "next/server";
 import {
   collectAndEvaluateProgramUpgrade,
+  hashReceiptCore,
+  parseReceiptCoreV1,
+  VERIFIER_VERSION,
   parseRuleV1,
   type RuleV1,
 } from "@resolution-desk/verifier";
 
-import { createJsonRpcReader } from "@/lib/desk/json-rpc-reader";
+import { createJsonRpcReader, type RpcObservation } from "@/lib/desk/json-rpc-reader";
+import { InvalidAnchorError, verifyMarketAnchor } from "@/lib/desk/market-anchor";
+import { marketToJson } from "@/lib/desk/market-account";
+import { serializeEvaluation } from "@/lib/desk/verification-observations";
+import { readBoundedJson, RequestBodyTooLarge } from "@/lib/request-json";
 import { readRpcConfig } from "@/lib/rpc-config";
 
 export const runtime = "nodejs";
 
 type EvaluateBody = {
   rule?: unknown;
-  expectedGenesisHash?: string;
-  anchorPreWindow?: boolean;
+  anchorSignature?: unknown;
+  includeObservations?: unknown;
 };
 
-function serializeResult(
-  result: Awaited<ReturnType<typeof collectAndEvaluateProgramUpgrade>>,
-) {
-  return {
-    finalized_context_slot: result.finalizedContextSlot.toString(),
-    verdict: result.verdict,
-    checks: result.checks.map((check) => ({
-      id: check.id,
-      status: check.status,
-      reason: check.reason,
-      references: check.references.map((ref) => ({
-        kind: ref.kind,
-        value: ref.value,
-        ...(ref.slot !== undefined ? { slot: ref.slot.toString() } : {}),
-      })),
-    })),
-    coverage_gaps: result.coverage_gaps.map((gap) => ({
-      start_slot: gap.start_slot,
-      end_slot: gap.end_slot,
-      reason: gap.reason,
-    })),
-    qualifying_upgrades: result.qualifyingUpgrades.map((upgrade) => ({
-      signature: upgrade.signature,
-      slot: upgrade.slot.toString(),
-      instruction_index: upgrade.instructionIndex,
-      inner: upgrade.inner,
-    })),
-  };
-}
+let activeEvaluations = 0;
 
 export async function POST(request: Request) {
   const config = readRpcConfig();
@@ -57,8 +36,11 @@ export async function POST(request: Request) {
 
   let body: EvaluateBody;
   try {
-    body = (await request.json()) as EvaluateBody;
-  } catch {
+    body = (await readBoundedJson(request, 8_192)) as EvaluateBody;
+  } catch (error) {
+    if (error instanceof RequestBodyTooLarge) {
+      return NextResponse.json({ ok: false, code: "REQUEST_TOO_LARGE" }, { status: 413 });
+    }
     return NextResponse.json(
       { ok: false, code: "INVALID_JSON", error: "Request body must be JSON" },
       { status: 400 },
@@ -67,7 +49,7 @@ export async function POST(request: Request) {
 
   let rule: RuleV1;
   try {
-    rule = parseRuleV1(body.rule);
+    rule = parseRuleV1(body?.rule);
   } catch (error) {
     return NextResponse.json(
       {
@@ -79,21 +61,41 @@ export async function POST(request: Request) {
     );
   }
 
-  const expectedGenesisHash =
-    body.expectedGenesisHash?.trim() || config.genesisHash;
-  const anchorPreWindow = body.anchorPreWindow !== false;
+  const anchorSignature = body?.anchorSignature;
+  if (typeof anchorSignature !== "string" || anchorSignature.length > 88) {
+    return NextResponse.json({ ok: false, error: "A finalized creation signature is required" }, { status: 400 });
+  }
+  if (activeEvaluations >= 4) {
+    return NextResponse.json({ ok: false, error: "Verification is busy. Retry shortly." }, { status: 429 });
+  }
+  const deadline = AbortSignal.any([request.signal, AbortSignal.timeout(30_000)]);
+  const observations: RpcObservation[] = [];
+  let observationBytes = 0;
+  function observe(observation: RpcObservation) {
+    if (body.includeObservations !== true || observationBytes > 2_000_000) return;
+    observationBytes += JSON.stringify(observation).length;
+    if (observationBytes <= 2_000_000) observations.push(observation);
+  }
   const rpc = createJsonRpcReader({
     rpcUrl: config.rpcUrl,
-    timeoutMs: 20_000,
+    timeoutMs: 5_000, signal: deadline, observe,
   });
 
   // Prefer archive URL for history when configured.
   const archiveUrl = process.env.SOLANA_ARCHIVE_RPC_URL?.trim();
   const historyRpc = archiveUrl
-    ? createJsonRpcReader({ rpcUrl: archiveUrl, timeoutMs: 20_000 })
+    ? createJsonRpcReader({ rpcUrl: archiveUrl, timeoutMs: 5_000, signal: deadline, observe })
     : rpc;
 
+  activeEvaluations += 1;
   try {
+    if (historyRpc !== rpc && await historyRpc.getGenesisHash() !== config.genesisHash) {
+      throw new Error("Archive RPC network mismatch");
+    }
+    const verified = await verifyMarketAnchor({
+      rpc: { ...rpc, getTransaction: historyRpc.getTransaction }, rule, signature: anchorSignature,
+      genesisHash: config.genesisHash, cluster: config.cluster,
+    });
     const result = await collectAndEvaluateProgramUpgrade({
       rpc: {
         getGenesisHash: () => rpc.getGenesisHash(),
@@ -104,23 +106,38 @@ export async function POST(request: Request) {
         getTransaction: (s, o) => historyRpc.getTransaction(s, o),
       },
       rule,
-      expectedGenesisHash,
-      anchorPreWindow,
+      expectedGenesisHash: config.genesisHash,
+      anchorPreWindow: true,
+      anchorCreationSlot: verified.market.creationSlot,
     });
 
+    const evaluation = serializeEvaluation(result);
+    const core = parseReceiptCoreV1({
+      version: 1,
+      rule,
+      rule_hash: verified.ruleHash,
+      anchor: verified.anchor,
+      evaluation,
+      verifier_version: VERIFIER_VERSION,
+    });
     return NextResponse.json({
       ok: true,
       cluster: config.cluster,
-      evaluation: serializeResult(result),
+      evaluation,
+      envelope: { receipt_core: core, receipt_hash: await hashReceiptCore(core) },
+      market: marketToJson(verified.market),
+      ...(body.includeObservations === true && observationBytes <= 2_000_000 ? { observations } : {}),
     });
   } catch (error) {
     return NextResponse.json(
       {
         ok: false,
-        code: "EVALUATION_FAILED",
-        error: error instanceof Error ? error.message : String(error),
+        code: error instanceof InvalidAnchorError ? "INVALID_RULE" : "EVALUATION_UNAVAILABLE",
+        error: error instanceof InvalidAnchorError ? error.message : "Finalized evidence is unavailable. Retry verification.",
       },
-      { status: 502 },
+      { status: error instanceof InvalidAnchorError ? 422 : 503 },
     );
+  } finally {
+    activeEvaluations -= 1;
   }
 }

@@ -148,20 +148,6 @@ export function evaluateProgramUpgradeEvidence(
     references: [],
   });
 
-  if (input.rpcFailure?.retryable) {
-    pushCheck(checks, {
-      id: "archive_coverage",
-      status: "unknown",
-      reason: input.rpcFailure.reason,
-      references: [],
-    });
-    return {
-      verdict: "INCONCLUSIVE",
-      checks,
-      coverage_gaps: input.coverage.gaps,
-    };
-  }
-
   if (input.finalizedContextSlot <= endSlot) {
     pushCheck(checks, {
       id: "close",
@@ -200,19 +186,14 @@ export function evaluateProgramUpgradeEvidence(
         : "TARGET_LINK_INVALID",
       references: [],
     });
-    return {
-      verdict: "INCONCLUSIVE",
-      checks,
-      coverage_gaps: input.coverage.gaps,
-    };
+  } else {
+    pushCheck(checks, {
+      id: "target_linkage",
+      status: "pass",
+      reason: "TARGET_LINK_OK",
+      references: [],
+    });
   }
-
-  pushCheck(checks, {
-    id: "target_linkage",
-    status: "pass",
-    reason: "TARGET_LINK_OK",
-    references: [],
-  });
 
   const inWindowUpgrades = input.qualifyingUpgrades.filter((event) =>
     isQualifyingUpgradeSlot(event.slot, startSlot, endSlot),
@@ -255,7 +236,9 @@ export function evaluateProgramUpgradeEvidence(
     return { verdict: "YES", checks, coverage_gaps: input.coverage.gaps };
   }
 
-  const latest = input.target.latestDeploySlot;
+  const latest = input.target.linked && !input.target.closedOrMigrated
+    ? input.target.latestDeploySlot
+    : null;
   if (
     latest !== null &&
     isQualifyingUpgradeSlot(latest, startSlot, endSlot) &&
@@ -300,6 +283,20 @@ export function evaluateProgramUpgradeEvidence(
       references: [],
     });
     return { verdict: "NO", checks, coverage_gaps: [] };
+  }
+
+  if (input.rpcFailure) {
+    pushCheck(checks, {
+      id: "archive_coverage",
+      status: "unknown",
+      reason: input.rpcFailure.reason,
+      references: [],
+    });
+    return {
+      verdict: "INCONCLUSIVE",
+      checks,
+      coverage_gaps: input.coverage.gaps,
+    };
   }
 
   if (latest !== null && latest > endSlot) {

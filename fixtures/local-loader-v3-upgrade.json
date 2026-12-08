@@ -1,0 +1,51 @@
+{
+  "signature": "4eTcrgeREKzgFUqLkWi5JKEu6GC8JsWVGvHHnNwxCCFKMfhX5D2VC4TWS6LhTFPxbmUgrPmRDCoxAScT2Y5HrRra",
+  "target": {
+    "program": "Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf",
+    "programdata": "Bcd87s959LJydmp9FKrYWzQwoQRU4DBovK7rWz8WgQdK"
+  },
+  "result": {
+    "slot": 41,
+    "version": "legacy",
+    "meta": {
+      "err": null,
+      "fee": 5000,
+      "innerInstructions": []
+    },
+    "transaction": {
+      "message": {
+        "accountKeys": [
+          "Bo5LzWrDmLbn7b98ir7A4xMCczdfAeta7tSxKfrJwtaS",
+          "Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf",
+          "Bcd87s959LJydmp9FKrYWzQwoQRU4DBovK7rWz8WgQdK",
+          "G5N5AuED8snWmEV43KmXnggLscTBnr6LiLZ2iaGh2dy2",
+          "BPFLoaderUpgradeab1e11111111111111111111111",
+          "SysvarC1ock11111111111111111111111111111111",
+          "SysvarRent111111111111111111111111111111111"
+        ],
+        "instructions": [
+          {
+            "accounts": [
+              2,
+              1,
+              3,
+              0,
+              6,
+              5,
+              0
+            ],
+            "data": "5Sxr3",
+            "programIdIndex": 4,
+            "stackHeight": 1
+          }
+        ]
+      }
+    }
+  },
+  "provenance": {
+    "cluster": "local",
+    "validator": "Agave 4.1.2",
+    "genesis_hash": "9cfXLwNVzd3rTu32ZkWTSGcJoUHdnfLyyqxm7RocFZF2",
+    "capture": "Finalized getTransaction using JSON encoding, minimized to verifier fields"
+  }
+}

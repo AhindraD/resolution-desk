@@ -1,9 +1,9 @@
 <p align="center">
-  <img src="docs/assets/resolution-desk-logo.jpg" alt="Resolution Desk logo" width="120" />
+  <img src="apps/web/src/app/icon.png" alt="Resolution Desk logo" width="120" />
 </p>
 
 <p align="center">
-  <img src="docs/assets/resolution-desk-banner.jpg" alt="Resolution Desk — Independently checkable prediction-market outcomes on Solana" width="100%" />
+  <img src="docs/assets/settlement-comparator-cover.webp" alt="Resolution Desk. Check what settled. Graphite Evidence and Settlement plates meet at a glowing seam." width="100%" />
 </p>
 
 # Resolution Desk
@@ -133,11 +133,15 @@ flowchart TB
 | **On-chain program** | Immutable rule commitment + single-use test-market settlement |
 | **RPC** | Finalized reads only for verdicts; archive path is bounded and failure-aware |
 
+## Local workflow
+
+The operator console builds the canonical rule and commits its digest on chain. Save the displayed rule JSON and finalized creation signature to resume after the cutoff. Evaluate the anchored market, publish the receipt, then use its digest when the resolver settles. The public receipt offers a wallet-free recheck that fetches finalized RPC records from the configured service and runs the verifier in the browser.
+
 ## Demo honesty
 
 The product is designed so demos stay truthful:
 
-- **Genuine** — live local or authorized-devnet create → upgrade → settle → verify
+- **Genuine local path** — use the disposable validator smoke for create, evidence evaluation, receipt publication, settlement, and wallet-free recheck. The upgrade variant exercises an in-window upgrade and a later overwrite. The published receipt can still verify the earlier YES.
 - **Staged mismatch** — evidence says `YES`, resolver settles `NO`; UI shows `MISMATCH`
 - **Incomplete history** — missing archive range yields `INCONCLUSIVE`, not a fake `NO`
 
@@ -163,10 +167,13 @@ Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/).
 ```bash
 pnpm test:unit      # verifier + web unit tests
 pnpm test:program   # Anchor build + LiteSVM lifecycle
-pnpm test:e2e       # browser hash parity (install Chromium once in apps/web)
+pnpm --filter @resolution-desk/web exec playwright install chromium
+pnpm test:e2e                  # offline demo and browser hash parity
+pnpm test:local-smoke          # unchanged target on a disposable validator
+pnpm test:local-upgrade-smoke  # in-window and post-cutoff upgrade rehearsal
 ```
 
-Copy `.env.example` → `.env.local` for RPC settings (`SOLANA_RPC_URL`, `SOLANA_CLUSTER`, `SOLANA_GENESIS_HASH`, optional archive URL). Secrets stay server-side.
+For manual operation, copy `.env.example` to `apps/web/.env.local` and set the server RPC URL, cluster and genesis hash. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint, or set a public wallet RPC URL without credentials. Private RPC endpoints belong in `SOLANA_RPC_URL` and `SOLANA_ARCHIVE_RPC_URL`. A separate archive endpoint must report the same genesis hash.
 
 ## Project layout
 

@@ -5,6 +5,7 @@ import { DatabaseSync } from "node:sqlite";
 import {
   type ReceiptEnvelopeV1,
   hashReceiptCore,
+  hashRule,
   parseReceiptEnvelopeV1,
 } from "@resolution-desk/verifier";
 
@@ -98,10 +99,11 @@ export async function publishReceipt(
   }
 
   const computed = await hashReceiptCore(envelope.receipt_core);
-  if (computed !== envelope.receipt_hash) {
+  if (computed !== envelope.receipt_hash ||
+      await hashRule(envelope.receipt_core.rule) !== envelope.receipt_core.rule_hash) {
     throw new ReceiptStoreError(
       "DIGEST_MISMATCH",
-      "receipt_hash does not match recomputed receipt core digest",
+      "Receipt digest or committed rule digest does not match",
     );
   }
 
@@ -109,28 +111,12 @@ export async function publishReceipt(
   const db = options?.db ?? getReceiptDb();
   const created_at = new Date().toISOString();
 
-  const existing = db
-    .prepare(
-      "SELECT digest, envelope_json, created_at FROM receipts WHERE digest = ?",
-    )
-    .get(digest) as ReceiptRow | undefined;
-
-  if (existing) {
-    const existingEnvelope = parseReceiptEnvelopeV1(
-      JSON.parse(existing.envelope_json) as unknown,
-    );
-    return {
-      digest: existing.digest,
-      envelope: existingEnvelope,
-      created_at: existing.created_at,
-    };
-  }
-
   db.prepare(
-    "INSERT INTO receipts (digest, envelope_json, created_at) VALUES (?, ?, ?)",
+    "INSERT INTO receipts (digest, envelope_json, created_at) VALUES (?, ?, ?) ON CONFLICT(digest) DO NOTHING",
   ).run(digest, JSON.stringify(envelope), created_at);
-
-  return { digest, envelope, created_at };
+  const stored = getReceiptByDigest(digest, { db });
+  if (!stored) throw new Error("Published receipt could not be read");
+  return stored;
 }
 
 export function getReceiptByDigest(

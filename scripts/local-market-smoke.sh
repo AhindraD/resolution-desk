@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Local validator create_market → settle smoke using checked-in desk codecs.
+# Local validator, production app, and wallet-free receipt smoke.
 # Loads programs at genesis via --bpf-program (avoids runtime SBPF deploy gates).
 set -euo pipefail
 
@@ -13,9 +13,13 @@ fi
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
-RPC="${SOLANA_RPC_URL:-http://127.0.0.1:8899}"
-LEDGER="${ROOT}/.test-ledger-smoke"
-OPERATOR_KP="${HOME}/.config/solana/id.json"
+RPC_PORT="${RD_LOCAL_RPC_PORT:-8899}"
+APP_PORT="${RD_PLAYWRIGHT_PORT:-3100}"
+RPC="http://127.0.0.1:$RPC_PORT"
+mkdir -p "$ROOT/test-output"
+RUN_DIR="$(mktemp -d "$ROOT/test-output/local-market.XXXXXX")"
+LEDGER="$RUN_DIR/ledger"
+OPERATOR_KP="$RUN_DIR/operator.json"
 PROGRAM_SO="${ROOT}/target/deploy/resolution_desk.so"
 PROGRAM_KP="${ROOT}/target/deploy/resolution_desk-keypair.json"
 TARGET_KP="${ROOT}/target/deploy/smoke-target-keypair.json"
@@ -25,10 +29,7 @@ if [[ ! -f "$PROGRAM_SO" ]]; then
   exit 1
 fi
 
-if [[ ! -f "$OPERATOR_KP" ]]; then
-  mkdir -p "$(dirname "$OPERATOR_KP")"
-  solana-keygen new --no-bip39-passphrase --silent --outfile "$OPERATOR_KP"
-fi
+solana-keygen new --no-bip39-passphrase --silent --outfile "$OPERATOR_KP"
 
 if [[ ! -f "$TARGET_KP" ]]; then
   solana-keygen new --no-bip39-passphrase --silent --outfile "$TARGET_KP"
@@ -38,6 +39,7 @@ PROGRAM_ID="$(solana-keygen pubkey "$PROGRAM_KP")"
 TARGET_PROGRAM="$(solana-keygen pubkey "$TARGET_KP")"
 
 cleanup() {
+  if [[ -n "${APP_PID:-}" ]]; then kill "$APP_PID" 2>/dev/null || true; fi
   if [[ -n "${VALIDATOR_PID:-}" ]] && kill -0 "$VALIDATOR_PID" 2>/dev/null; then
     kill "$VALIDATOR_PID" 2>/dev/null || true
     wait "$VALIDATOR_PID" 2>/dev/null || true
@@ -45,18 +47,22 @@ cleanup() {
 }
 trap cleanup EXIT
 
-fuser -k 8899/tcp 2>/dev/null || true
-rm -rf "$LEDGER"
+for port in "$RPC_PORT" "$APP_PORT"; do
+  if (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; then
+    echo "Local port $port is already in use"
+    exit 1
+  fi
+done
 
 solana-test-validator \
   --ledger "$LEDGER" \
   --reset \
   --quiet \
   --bind-address 127.0.0.1 \
-  --rpc-port 8899 \
+  --rpc-port "$RPC_PORT" \
   --bpf-program "$PROGRAM_ID" "$PROGRAM_SO" \
-  --bpf-program "$TARGET_PROGRAM" "$PROGRAM_SO" \
-  >/tmp/rd-validator.log 2>&1 &
+  --upgradeable-program "$TARGET_PROGRAM" "$PROGRAM_SO" "$OPERATOR_KP" \
+  >"$RUN_DIR/validator.log" 2>&1 &
 VALIDATOR_PID=$!
 
 for _ in $(seq 1 60); do
@@ -78,16 +84,33 @@ if [[ -z "$PROGRAMDATA" ]]; then
 fi
 
 GENESIS="$(solana --url "$RPC" genesis-hash)"
+if [[ "${RD_LOCAL_UPGRADE:-0}" == 1 ]]; then export RD_UPGRADE_SO="${RD_UPGRADE_SO:-$PROGRAM_SO}" RD_LOCAL_ARTIFACTS="$RUN_DIR"; fi
 echo "genesis=$GENESIS"
 echo "desk=$PROGRAM_ID"
 echo "target=$TARGET_PROGRAM"
 echo "programdata=$PROGRAMDATA"
+
+export SOLANA_RPC_URL="$RPC" SOLANA_CLUSTER=local SOLANA_GENESIS_HASH="$GENESIS"
+unset SOLANA_ARCHIVE_RPC_URL
+export RECEIPT_DB_PATH="$RUN_DIR/receipts.sqlite" RD_PLAYWRIGHT_PORT="$APP_PORT" RD_LOCAL_ARTIFACTS="$RUN_DIR"
+(
+  cd "$ROOT/apps/web"
+  exec node node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port "$APP_PORT"
+) >"$RUN_DIR/web.log" 2>&1 &
+APP_PID=$!
+for _ in $(seq 1 60); do
+  if curl -fsS "http://127.0.0.1:$APP_PORT/api/health" >/dev/null 2>&1; then break; fi
+  if ! kill -0 "$APP_PID" 2>/dev/null; then cat "$RUN_DIR/web.log"; exit 1; fi
+  sleep 0.25
+done
 
 node "$ROOT/scripts/local-market-smoke.mjs" \
   --rpc "$RPC" \
   --operator "$OPERATOR_KP" \
   --target "$TARGET_PROGRAM" \
   --programdata "$PROGRAMDATA" \
-  --genesis "$GENESIS"
+  --app "http://127.0.0.1:$APP_PORT"
+
+echo "Artifacts: $RUN_DIR"
 
 echo "local-market-smoke PASS"

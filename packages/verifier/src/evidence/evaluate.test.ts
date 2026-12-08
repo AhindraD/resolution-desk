@@ -197,9 +197,19 @@ describe("evaluateProgramUpgradeEvidence", () => {
     expect(result.verdict).toBe("NO");
   });
 
+  it("keeps a qualifying upgrade when another archive read fails", () => {
+    const result = evaluateProgramUpgradeEvidence({
+      ...baseInput(),
+      rpcFailure: { retryable: true, reason: "RATE_LIMIT" },
+      qualifyingUpgrades: [{ slot: 150n, signature: "qualifying", instructionIndex: 0, inner: false }],
+    });
+    expect(result.verdict).toBe("YES");
+  });
+
   it("maps retryable RPC failure to INCONCLUSIVE", () => {
     const result = evaluateProgramUpgradeEvidence({
       ...baseInput(),
+      target: { ...baseInput().target, latestDeploySlot: 250n },
       rpcFailure: { retryable: true, reason: "RATE_LIMIT" },
     });
     expect(result.verdict).toBe("INCONCLUSIVE");

@@ -161,3 +161,15 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 2. Whether a Memo attestation format is specified in v1 beyond “not a trust root.”
 3. Git initialization and remote hosting workflow (not yet present in the worktree).
 4. Hosted demo target (deferred; public deployment out of baseline).
+
+### Live receipt verification
+
+The evaluation route derives Market identity from the configured Resolution Desk program, operator and u64 market ID. It checks the finalized account discriminator, version, owner, PDA bump, rule digest, resolver, target pair and slots. It verifies the supplied creation transaction at the stored creation slot against the original instruction bytes and account order. The program checks the actual Loader-v3 ProgramData deploy slot at creation. A changed rule or wrong creation transaction cannot yield a live receipt.
+
+For the unchanged-target path, both finalized target account contexts must be beyond cutoff. The latest recorded deployment must be no later than the verified creation slot. If the deployment is newer, the live collector requires positive transaction evidence or reports uncertainty. Signature paging does not establish historical absence.
+
+The wallet-free receipt recheck requests bounded RPC observations for the same rule and signature and runs anchor validation and evidence evaluation in the browser. It displays a second observation without changing the published receipt. A comparison requires the finalized Market to reference the published receipt digest. Demo settlement observations are displayed only for the golden demo receipt.
+
+### Settlement Comparator landing page
+
+The landing hero introduces wallet-free settlement verification with the headline “Check what settled.” The amber and violet lighting illuminates two graphite plates labeled Evidence and Settlement. The mint match indicator is captioned “Demo comparison.” The primary action opens the wallet-free example receipt, the secondary action jumps to the verification workflow, and a separate link opens the labeled staged mismatch. Operators can reach the console from the header. The README uses a dedicated Settlement Comparator cover and the same comparator mark as the app.
