@@ -1,0 +1,256 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+
+import styles from "./settlement-comparator.module.css";
+
+const WIDTH = 960;
+const HEIGHT = 610;
+
+function plate(ctx: CanvasRenderingContext2D, side: -1 | 1, gap: number, light: number) {
+  const depth = side * 175;
+  const near = side * gap * 90;
+  const color = side < 0 ? "#a388ff" : "#ffb371";
+  ctx.save();
+  ctx.translate(528, 305 + near);
+  ctx.rotate(-0.13);
+  ctx.transform(1, 0, side * 0.27, 1, 0, 0);
+
+  // The beveled face and its exposed inner edge share the collision axis.
+  const face = new Path2D();
+  face.moveTo(-316, 0);
+  face.lineTo(310, 0);
+  face.lineTo(357, depth * 0.34);
+  face.lineTo(290, depth);
+  face.lineTo(-258, depth);
+  face.lineTo(-343, depth * 0.48);
+  face.closePath();
+
+  const metal = ctx.createLinearGradient(-345, 0, 285, depth);
+  metal.addColorStop(0, "#171527");
+  metal.addColorStop(0.27, "#39364a");
+  metal.addColorStop(0.54, "#252338");
+  metal.addColorStop(0.77, "#4d465c");
+  metal.addColorStop(1, "#1c192c");
+  ctx.fillStyle = metal;
+  ctx.fill(face);
+
+  ctx.save();
+  ctx.clip(face);
+  const reflection = ctx.createRadialGradient(light * 295, depth * 0.25, 0, light * 295, depth * 0.25, 270);
+  reflection.addColorStop(0, side < 0 ? "#9173ec55" : "#fc9d6555");
+  reflection.addColorStop(1, "#0000");
+  ctx.fillStyle = reflection;
+  ctx.fillRect(-360, -180, 730, 360);
+
+  for (let line = 1; line < 51; line++) {
+    const y = line * depth / 51;
+    ctx.fillStyle = line % 3 === 0 ? "#fff1" : "#0002";
+    ctx.fillRect(-350, y, 710, 1);
+  }
+  ctx.font = "650 44px ui-monospace, monospace";
+  ctx.fillStyle = "#100d1c";
+  const label = side < 0 ? "EVIDENCE" : "SETTLEMENT";
+  const baseline = side < 0 ? -60 : 103;
+  ctx.fillText(label, -179, baseline + 2);
+  ctx.fillStyle = side < 0 ? "#ded5ff" : "#ffdfc5";
+  ctx.fillText(label, -179, baseline);
+  ctx.restore();
+
+  ctx.strokeStyle = "#9891aa75";
+  ctx.lineWidth = 1.5;
+  ctx.stroke(face);
+
+  const edge = ctx.createLinearGradient(-316, 0, 310, 0);
+  edge.addColorStop(0, "#34233c");
+  edge.addColorStop(0.56, color);
+  edge.addColorStop(1, "#fce9d4");
+  ctx.fillStyle = edge;
+  ctx.fillRect(-316, side < 0 ? -6 : 0, 626, 6);
+  ctx.restore();
+}
+
+function render(ctx: CanvasRenderingContext2D, gap: number, light: number, impactAge: number, force: number) {
+  const { width, height } = ctx.canvas;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const scale = Math.min(width / WIDTH, height / HEIGHT);
+  ctx.setTransform(scale, 0, 0, scale, (width - WIDTH * scale) / 2, (height - HEIGHT * scale) / 2);
+
+  const glow = ctx.createRadialGradient(565 + light * 90, 303, 30, 565 + light * 90, 303, 420);
+  glow.addColorStop(0, "#382457");
+  glow.addColorStop(0.57, "#191027");
+  glow.addColorStop(1, "#0e0a14");
+  ctx.fillStyle = glow;
+  ctx.fillRect(-WIDTH, -HEIGHT, WIDTH * 3, HEIGHT * 3);
+
+  plate(ctx, -1, gap, light);
+  plate(ctx, 1, gap, light);
+  if (impactAge >= 0.65) return;
+
+  ctx.save();
+  ctx.translate(528, 305);
+  ctx.rotate(-0.13);
+  const intensity = (1 - impactAge / 0.65) * force;
+  ctx.globalAlpha = intensity;
+  const seam = ctx.createLinearGradient(-315, 0, 310, 0);
+  seam.addColorStop(0, "#a776ff00");
+  seam.addColorStop(0.48, "#fff0c4");
+  seam.addColorStop(1, "#ffa25c00");
+  ctx.fillStyle = seam;
+  ctx.shadowColor = "#ffab65";
+  ctx.shadowBlur = 22;
+  ctx.fillRect(-315, -2, 625, 4);
+  ctx.shadowBlur = 0;
+
+  for (let particle = 0; particle < 18; particle++) {
+    const direction = particle % 2 ? 1 : -1;
+    const speed = 26 + particle % 6 * 21;
+    const x = (particle * 67 % 565) - 280 + impactAge * speed * direction;
+    const y = direction * speed * impactAge + 100 * impactAge ** 2;
+    ctx.strokeStyle = particle % 3 === 0 ? "#ba9cff" : "#ffd39b";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x - direction * (5 + speed * 0.05), y - direction * 4);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+export function ComparatorScene() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    const ctx = canvas?.getContext("2d");
+    const hero = canvas?.closest("section");
+    const badge = canvas?.closest("figure")?.querySelector("figcaption");
+    if (!canvas || !ctx || !hero) return;
+
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+    let visible = false;
+    let previous = 0;
+    let gap = reducedMotion.matches ? 0 : 1.35;
+    let velocity = 0;
+    let targetGap = -0.045;
+    let light = 0;
+    let lightTarget = 0;
+    let impactAge = 1;
+    let force = 0;
+    let collisions = 0;
+
+    const paint = () => {
+      render(ctx, gap, light, impactAge, force);
+      canvas.dataset.gap = gap.toFixed(3);
+      canvas.dataset.light = light.toFixed(3);
+      canvas.dataset.collisions = String(collisions);
+      const impact = impactAge < 0.24;
+      canvas.toggleAttribute("data-impact", impact);
+      badge?.toggleAttribute("data-impact", impact);
+    };
+
+    const wake = () => {
+      if (visible && !frame && !reducedMotion.matches) {
+        previous = performance.now();
+        frame = requestAnimationFrame(tick);
+      }
+    };
+
+    function tick(now: number) {
+      frame = 0;
+      const dt = Math.min(0.032, Math.max(0.001, (now - previous) / 1000));
+      previous = now;
+      light += (lightTarget - light) * (1 - Math.exp(-7 * dt));
+      const acceleration = (targetGap - gap) * 32 - velocity * 5.6;
+      velocity += acceleration * dt;
+      gap += velocity * dt;
+      impactAge += dt;
+
+      if (gap < 0) {
+        if (velocity < -0.34) {
+          force = Math.min(1, -velocity * 0.65);
+          impactAge = 0;
+          collisions++;
+        }
+        gap = 0;
+        velocity = -velocity * 0.32;
+      }
+      paint();
+
+      const moving = gap > 0.003 || targetGap > 0;
+      const unsettled = Math.abs(velocity) > 0.01 && moving;
+      if (unsettled || (moving && Math.abs(gap - Math.max(0, targetGap)) > 0.003)
+        || Math.abs(light - lightTarget) > 0.003 || impactAge < 0.65) {
+        frame = requestAnimationFrame(tick);
+      }
+    }
+
+    const move = (event: PointerEvent) => {
+      if (reducedMotion.matches || event.pointerType === "touch") return;
+      const bounds = canvas.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      lightTarget = Math.min(1, Math.max(-1, ((event.clientX - bounds.left) / bounds.width) * 2 - 1));
+      const vertical = Math.min(1, Math.abs(((event.clientY - bounds.top) / bounds.height) * 2 - 1));
+      targetGap = vertical * 0.93 - 0.12;
+      wake();
+    };
+
+    const recenter = () => {
+      targetGap = -0.045;
+      lightTarget = 0;
+      wake();
+    };
+
+    const resize = () => {
+      const bounds = canvas.getBoundingClientRect();
+      const density = Math.min(1.5, window.devicePixelRatio);
+      canvas.width = Math.max(1, Math.round(bounds.width * density));
+      canvas.height = Math.max(1, Math.round(bounds.height * density));
+      paint();
+      canvas.toggleAttribute("data-ready", true);
+    };
+
+    const motionChanged = () => {
+      if (!reducedMotion.matches) {
+        wake();
+        return;
+      }
+      cancelAnimationFrame(frame);
+      frame = 0;
+      gap = velocity = light = lightTarget = 0;
+      targetGap = -0.045;
+      impactAge = 1;
+      paint();
+    };
+
+    const size = new ResizeObserver(resize);
+    const visibility = new IntersectionObserver(([entry]) => {
+      visible = entry?.isIntersecting ?? false;
+      if (visible) wake();
+      else {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      }
+    });
+    size.observe(canvas);
+    visibility.observe(canvas);
+    reducedMotion.addEventListener("change", motionChanged);
+    hero.addEventListener("pointermove", move);
+    hero.addEventListener("pointerleave", recenter);
+    resize();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      size.disconnect();
+      visibility.disconnect();
+      reducedMotion.removeEventListener("change", motionChanged);
+      hero.removeEventListener("pointermove", move);
+      hero.removeEventListener("pointerleave", recenter);
+      badge?.removeAttribute("data-impact");
+    };
+  }, []);
+
+  return <canvas className={styles.scene} ref={canvasRef} role="img" aria-label="Graphite Evidence and Settlement plates meet along a glowing seam" />;
+}

@@ -11,16 +11,29 @@ for (const width of [390, 1440]) {
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Check what settled." })).toBeVisible();
-    const art = page.getByRole("img", { name: /graphite plates engraved/ });
+    const art = page.getByRole("img", { name: /graphite Evidence and Settlement plates/i });
     await expect(art).toBeVisible();
-    await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+    await expect(art).toHaveAttribute("data-ready", "");
     const comparison = page.getByText("Demo comparison").locator("..");
     await expect(comparison).toBeVisible();
-    await expect(comparison).toHaveCSS("animation-name", /confirm-match/);
+
+    const bounds = await art.boundingBox();
+    if (!bounds) throw new Error("Comparator canvas is missing");
+    const pointerX = Math.min(width - 4, bounds.x + bounds.width * 0.8);
+    await page.mouse.move(pointerX, bounds.y + bounds.height * 0.06);
+    const value = (name: string) => async () => Number(await art.getAttribute(name));
+    await expect.poll(value("data-light")).toBeGreaterThan(0.25);
+    await expect.poll(value("data-gap")).toBeGreaterThan(0.6);
     await page.screenshot({ path: info.outputPath("landing-motion.png"), fullPage: true });
+    const beforeImpact = await value("data-collisions")();
+    await page.mouse.move(pointerX, bounds.y + bounds.height * 0.5);
+    await expect.poll(value("data-collisions")).toBeGreaterThan(beforeImpact);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect(comparison).toHaveCSS("animation-name", "none");
+    await expect(art).not.toHaveAttribute("data-impact", "");
+    await page.mouse.move(pointerX, bounds.y + bounds.height * 0.06);
+    await expect(art).toHaveAttribute("data-gap", "0.000");
+    await expect(art).toHaveAttribute("data-light", "0.000");
     await expect(comparison.getByText("MATCH", { exact: false })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open operator" })).toHaveAttribute("href", "/operator");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
@@ -60,14 +73,6 @@ for (const width of [390, 1440]) {
 
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
-    const runningEffects = await page.locator("figure").evaluate((figure) =>
-      figure.getAnimations({ subtree: true }).map((animation) =>
-        animation instanceof CSSAnimation ? animation.animationName : "",
-      ),
-    );
-    expect(runningEffects.filter((name) => name.includes("close-plate"))).toHaveLength(2);
-    expect(runningEffects.filter((name) => name.includes("fly-spark"))).toHaveLength(6);
-
     const panels = page.locator("#how-it-works details");
     const scrollToStep = async (index: number) => {
       await panels.first().evaluate((panel, step) => {

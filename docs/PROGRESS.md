@@ -243,6 +243,14 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Procedural comparator hero
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `839d8e8`. Requirement: RD-05.
+- Replaced clipped bitmap animation with a Canvas 2D scene, pointer-driven spring separation and reflections, impact sparks, and a static reduced-motion pose. The artwork remains a progressive fallback.
+- Initial `pnpm build` failed (exit 1) on an unchecked observer entry. The initial targeted Chromium run failed (exit 1) when it sampled the short impact flash. Guarded the observer entry and verified the collision count instead.
+- Final PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), `pnpm test:integration` (2 tests), `CI=1 RD_PLAYWRIGHT_PORT=3124 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (2 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3124 pnpm test:e2e` (6 passed, 2 live tests gated). Reviewed the 390 px and 1440 px Chromium captures and generated a local motion preview from browser frames.
+- Next: resume CP-06 devnet rehearsal when the deploy path is ready.
+
 ### CP-05 · Plate collision and scroll walkthrough
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `17c98b0`. Requirement: RD-05.

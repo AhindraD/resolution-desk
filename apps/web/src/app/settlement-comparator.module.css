@@ -108,27 +108,22 @@
   isolation: isolate;
 }
 
-.plateLayers,
-.impact {
-  display: none;
-}
-
-.scanField {
+.scene {
   position: absolute;
   inset: 0;
-  overflow: hidden;
-  pointer-events: none;
-  mix-blend-mode: screen;
-  mask-image: radial-gradient(ellipse at 64% 52%, black 12%, transparent 67%);
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  mask-image: radial-gradient(ellipse at 63% 51%, #000 42%, transparent 78%);
 }
 
-.scanField span {
-  position: absolute;
-  inset: -15% auto -15% 0;
-  width: 24%;
-  opacity: 0;
-  background: linear-gradient(90deg, transparent, #6b4495 39%, #e97a38 49%, #ffdd9e 50%, transparent 56%);
-  transform: translateX(-110%) skewX(-17deg);
+.scene[data-ready] {
+  opacity: 1;
+}
+
+.stage:has(.scene[data-ready]) > .artwork {
+  visibility: hidden;
 }
 
 .artwork {
@@ -461,79 +456,6 @@ details[open] .expandMark::after {
     perspective: 1100px;
   }
 
-  .stage {
-    --contact-time: 1320ms;
-    --ease-contact: cubic-bezier(0.18, 0.72, 0.28, 1);
-  }
-
-  .stage > .artwork {
-    animation: reveal-joined-plates 50ms var(--contact-time) both;
-  }
-
-  .plateLayers,
-  .plateLayers > div {
-    display: block;
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-  }
-
-  .plateLayers {
-    animation: clear-plate-layers 50ms var(--contact-time) both;
-  }
-
-  .upperPlate {
-    --entry-x: 4%;
-    --entry-y: -15%;
-    --entry-rotation: -5deg;
-    clip-path: polygon(0 0, 100% 0, 100% 51%, 0 52%);
-    animation: close-plate var(--contact-time) var(--ease-contact) both;
-  }
-
-  .lowerPlate {
-    --entry-x: -5%;
-    --entry-y: 19%;
-    --entry-rotation: 6deg;
-    clip-path: polygon(0 52%, 100% 51%, 100% 100%, 0 100%);
-    animation: close-plate var(--contact-time) var(--ease-contact) both;
-  }
-
-  .impact {
-    position: absolute;
-    inset: 51% 0 auto 92%;
-    display: block;
-    z-index: 1;
-    pointer-events: none;
-  }
-
-  .impact::before {
-    position: absolute;
-    content: "";
-    inset: -1.25rem auto auto -1.25rem;
-    width: 2.5rem;
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: radial-gradient(circle, #fff2bd, #ff9d48 15%, transparent 68%);
-    animation: contact-glow 620ms var(--contact-time) ease-out both;
-  }
-
-  .impact span {
-    position: absolute;
-    inset: 0 auto auto 0;
-    width: clamp(0.65rem, 2vw, 1.8rem);
-    height: 2px;
-    background: linear-gradient(90deg, transparent, #ff9a47, #fff6cc);
-    transform-origin: 0 50%;
-    animation: fly-spark 680ms var(--contact-time) ease-out both;
-  }
-
-  .impact span:nth-child(1) { --spark-angle: -163deg; --spark-distance: 4rem; }
-  .impact span:nth-child(2) { --spark-angle: -121deg; --spark-distance: 3rem; }
-  .impact span:nth-child(3) { --spark-angle: -68deg; --spark-distance: 2rem; }
-  .impact span:nth-child(4) { --spark-angle: 35deg; --spark-distance: 2rem; }
-  .impact span:nth-child(5) { --spark-angle: 104deg; --spark-distance: 3.5rem; }
-  .impact span:nth-child(6) { --spark-angle: 151deg; --spark-distance: 4.5rem; }
-
   @supports (animation-timeline: view()) {
     .exampleGrid a {
       animation: unfold-example linear both;
@@ -546,77 +468,16 @@ details[open] .expandMark::after {
     }
   }
 
-  .scanField span {
-    animation: scan-plates 2.6s 1.45s ease-in-out both;
-  }
-
-  .sample {
-    animation: confirm-match 720ms 1.52s ease-out both;
-  }
 }
 
-@keyframes close-plate {
-  from { transform: translate(var(--entry-x), var(--entry-y)) rotate(var(--entry-rotation)); }
-  to { transform: none; }
-}
-
-@keyframes reveal-joined-plates {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-
-@keyframes clear-plate-layers {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-@keyframes contact-glow {
-  0% { opacity: 0; transform: scale(0.25); }
-  22% { opacity: 0.85; }
-  100% { opacity: 0; transform: scale(2.8); }
-}
-
-@keyframes fly-spark {
-  0% { opacity: 0; transform: rotate(var(--spark-angle)) translateX(0) scaleX(0.3); }
-  16% { opacity: 1; }
-  100% { opacity: 0; transform: rotate(var(--spark-angle)) translateX(var(--spark-distance)) scaleX(0.2); }
+.sample[data-impact] {
+  border-color: #c2ffdb;
+  box-shadow: 0 0 1.4rem rgb(123 244 177 / 40%);
 }
 
 @keyframes unfold-example {
   from { opacity: 0.6; transform: perspective(850px) rotateX(-12deg) translateY(1rem); }
   to { opacity: 1; transform: none; }
-}
-
-@keyframes scan-plates {
-  0% {
-    opacity: 0;
-    transform: translateX(-110%) skewX(-17deg);
-  }
-
-  22%, 61% {
-    opacity: 0.62;
-  }
-
-  100% {
-    opacity: 0;
-    transform: translateX(470%) skewX(-17deg);
-  }
-}
-
-@keyframes confirm-match {
-  from {
-    transform: translateY(0.4rem);
-    box-shadow: 0 0 0 rgb(123 244 177 / 0%);
-  }
-
-  45% {
-    box-shadow: 0 0 1.6rem rgb(123 244 177 / 36%);
-  }
-
-  to {
-    transform: none;
-    box-shadow: 0 0 0 rgb(123 244 177 / 0%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

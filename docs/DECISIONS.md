@@ -170,7 +170,7 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - Selected the Settlement Comparator concept for the public landing page. The two engraved graphite plates show the relationship between evidence and settlement. An amber seam, violet reflections, and a mint demo result establish the visual hierarchy.
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
-- Animate two clipped layers of the existing graphite artwork toward the contact seam. A brief spark and scan mark the comparison, after which the layers resolve into the original image. Use a single intro and honor reduced motion.
+- Draw the metal faces and contact lighting in Canvas 2D. A one-axis spring and a damped bounce fit the parallel plates, and impact speed drives the spark burst. Use the original artwork when the canvas is unavailable.
 - Keep native disclosures for keyboard and pointer input. Measure scroll triggers from the stable start of the list so expanding content cannot move the triggers. A manual toggle holds until the visitor scrolls again. Use a CSS view timeline for the receipt cards where supported.
 
 ## DEC-021 · Lead with the receipt disagreement

@@ -126,7 +126,7 @@ To exercise browser signing with a local test wallet, build with `NEXT_PUBLIC_SO
 
 ### Settlement Comparator landing page
 
-After `pnpm build`, run `CI=1 RD_PLAYWRIGHT_PORT=3122 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts`. Chromium checks the two moving plates and six sparks, bidirectional scroll activation, manual toggles, reduced-motion behavior, and both receipt cards at 390 and 1440 px.
+After `pnpm build`, run `CI=1 RD_PLAYWRIGHT_PORT=3124 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts`. Chromium moves the pointer, checks the reflection and separation, then verifies the impact and static reduced-motion state. It also covers bidirectional scroll activation, manual toggles, and both receipt cards at 390 and 1440 px.
 
 Build the production app and run `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e landing.spec.ts` to check the landing page at 390 and 1440 px. Chromium verifies the hero image loads, the layout stays within the viewport, keyboard users can reach the workflow, and the demo receipt links open the intended routes. The screenshots are saved under the corresponding Playwright test-results directories.
 

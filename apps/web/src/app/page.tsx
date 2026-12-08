@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 
+import { ComparatorScene } from "./comparator-scene";
 import { ScrollSteps } from "./scroll-steps";
 import artwork from "./settlement-comparator.webp";
 import styles from "./settlement-comparator.module.css";
@@ -54,24 +55,12 @@ export default function HomePage() {
             <div className={styles.stage}>
               <Image
                 src={artwork}
-                alt="Two graphite plates engraved Evidence and Settlement meet at an amber seam."
+                alt=""
                 preload
                 sizes="(min-width: 960px) 72vw, 100vw"
                 className={styles.artwork}
               />
-              <div className={styles.plateLayers} aria-hidden="true">
-                {[styles.upperPlate, styles.lowerPlate].map((plate) => (
-                  <div key={plate} className={plate}>
-                    <Image src={artwork} alt="" loading="eager" sizes="(min-width: 960px) 72vw, 100vw" className={styles.artwork} />
-                  </div>
-                ))}
-              </div>
-              <div className={styles.impact} aria-hidden="true">
-                <span /><span /><span /><span /><span /><span />
-              </div>
-              <div className={styles.scanField} aria-hidden="true">
-                <span />
-              </div>
+              <ComparatorScene />
             </div>
             <figcaption className={styles.sample}>
               <span>Demo comparison</span>
