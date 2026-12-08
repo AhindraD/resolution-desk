@@ -38,20 +38,41 @@ export default function HashParityPage() {
   }, []);
 
   if (state.status === "loading") {
-    return <p>Computing digests…</p>;
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <p className="font-mono text-sm text-[var(--ink-muted)]">
+          Computing digests…
+        </p>
+      </main>
+    );
   }
 
   if (state.status === "error") {
-    return <p role="alert">Hash parity error: {state.message}</p>;
+    return (
+      <main className="mx-auto max-w-3xl px-4 py-16 sm:px-6">
+        <p role="alert" className="font-mono text-sm text-[var(--danger)]">
+          Hash parity error: {state.message}
+        </p>
+      </main>
+    );
   }
 
   return (
-    <main>
-      <h1>Hash parity</h1>
-      <p data-testid="rule-hash">{state.ruleHash}</p>
-      <p data-testid="receipt-hash">{state.receiptHash}</p>
-      <p data-testid="expected-rule-hash">{golden.rule_hash}</p>
-      <p data-testid="expected-receipt-hash">{golden.receipt_hash}</p>
+    <main className="mx-auto max-w-3xl space-y-4 px-4 py-16 sm:px-6">
+      <p className="desk-kicker">Internal</p>
+      <h1 className="font-display text-3xl font-semibold">Hash parity</h1>
+      <p data-testid="rule-hash" className="desk-mono">
+        {state.ruleHash}
+      </p>
+      <p data-testid="receipt-hash" className="desk-mono">
+        {state.receiptHash}
+      </p>
+      <p data-testid="expected-rule-hash" className="desk-mono">
+        {golden.rule_hash}
+      </p>
+      <p data-testid="expected-receipt-hash" className="desk-mono">
+        {golden.receipt_hash}
+      </p>
     </main>
   );
 }
