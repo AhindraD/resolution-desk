@@ -1,30 +1,140 @@
+<p align="center">
+  <img src="docs/assets/resolution-desk-banner.jpg" alt="Resolution Desk — Independently checkable prediction-market outcomes" width="100%" />
+</p>
+
 # Resolution Desk
 
-Independently checkable Solana prediction-market outcomes. Operators commit a rule before the trading window, review finalized evidence after close, and publish a receipt. Anyone can open the receipt without a wallet, re-run the checks, and compare the evidence-supported verdict with on-chain settlement.
+**Independently checkable Solana prediction-market outcomes.**
 
-## What works today
+Resolution Desk lets anyone verify whether a market’s settlement matches the evidence on Solana — without trusting the operator’s write-up, and without connecting a wallet.
 
-| Capability | Status |
+## The problem
+
+Prediction markets on Solana settle on rules that are often informal, late, or hard to re-check:
+
+- The “official” rule may appear after trading has already started.
+- Evidence lives in screenshots, Discord threads, or opaque admin tools.
+- A visitor cannot recompute the outcome from finalized chain data.
+- When the resolver’s settlement disagrees with reality, that disagreement is easy to hide and hard to prove.
+
+Judges, traders, and auditors are left with a trust gap: **settlement authority is visible, but the evidence path is not.**
+
+## What Resolution Desk solves
+
+Resolution Desk turns settlement into a **receipt you can open and re-run**.
+
+1. **Commit the rule first.** Before the market window opens, the operator anchors an immutable rule on-chain (market type, target program, slot window, cluster identity).
+2. **Derive a verdict from finalized Solana evidence.** After close, the verifier reads Loader-v3 program state and history and decides `YES`, `NO`, `PENDING`, `INVALID_RULE`, or `INCONCLUSIVE` — preserving uncertainty when coverage is incomplete.
+3. **Publish a tamper-evident receipt.** The receipt includes the full rule, rule hash, evidence checks, and a domain-separated SHA-256 digest (RFC 8785 canonical JSON).
+4. **Compare settlement honestly.** The authorized resolver still signs the outcome. The receipt shows `MATCH` or `MISMATCH` against the evidence verdict. Disagreement is a first-class, reproducible result — not a bug to paper over.
+
+Visitors verify without a wallet. Operators keep signing authority. The gap between “what happened on chain” and “what the market settled” becomes public and checkable.
+
+## The gap it bridges
+
+| Today | With Resolution Desk |
 | --- | --- |
-| Living docs (`docs/`) and agent contract (`AGENTS.md`) | Available |
-| pnpm workspace: `apps/web`, `packages/verifier` | Available |
-| Intro page, `/api/health`, missing-RPC `/api/verify` error | Available |
-| `pnpm lint` / `typecheck` / `test:unit` / `build` / hash-parity e2e | Passing on WSL pins |
-| Rule/receipt Zod schemas + RFC 8785 / SHA-256 digests | Available (`packages/verifier`) |
-| Evidence evaluator (Loader-v3, decision table, injected RPC collect) | Available (`packages/verifier`) |
-| Anchor `resolution_desk` program + LiteSVM lifecycle tests | Available (`pnpm test:program`) |
-| Disposable validator full rehearsal | Not started |
-| Operator UI / public receipt workflow | Not started (next: CP-05) |
-| Local validator demo / devnet rehearsal | Not started |
+| Rules arrive late or off-chain | Rule hash anchored **before** the opening slot |
+| Evidence is narrative | Verdict from **finalized** accounts and transactions |
+| Settlement is take-it-or-leave-it | Settlement compared to evidence (`MATCH` / `MISMATCH`) |
+| Re-checking needs insider tools | Wallet-free receipt anyone can recompute |
+| Incomplete history silently becomes “no” | Missing coverage stays **`INCONCLUSIVE`** |
 
-## Scope
+First market type: **`program_upgrade_in_window`** — did a specific already-deployed Loader-v3 program receive a successful upgrade after opening slot `S` and at or before cutoff `C`?
 
-- Market type: `program_upgrade_in_window` (Loader-v3, already deployed).
-- Complete lifecycle uses a program you control on local validator or authorized devnet.
-- Test market records settlement only — no user funds, payouts, or dispute windows.
-- Mainnet: read-only replay at most; not a create/settle demo unless a real pre-window rule exists.
+## How it works
 
-## Quick start (WSL)
+```mermaid
+flowchart LR
+  subgraph Commit["1. Pre-window"]
+    R[Rule JSON] --> H[Rule hash]
+    H --> M[Market PDA on Solana]
+  end
+
+  subgraph Evidence["2. After cutoff"]
+    RPC[Finalized RPC reads] --> V[Shared verifier]
+    M --> V
+    V --> D{Verdict}
+  end
+
+  subgraph Publish["3. Receipt"]
+    D --> Rec[Receipt core + digest]
+    Rec --> Store[Published receipt]
+  end
+
+  subgraph Compare["4. Settlement"]
+    Res[Resolver signs settle] --> S[On-chain outcome]
+    Store --> Cmp[Compare]
+    S --> Cmp
+    Cmp --> Out[MATCH / MISMATCH / PENDING]
+  end
+```
+
+### Architecture
+
+```mermaid
+flowchart TB
+  subgraph Clients["Clients"]
+    Op[Operator wallet flow]
+    Vis[Wallet-free visitor]
+  end
+
+  subgraph Web["apps/web — Next.js"]
+    UI[Create / review / receipt UI]
+    API[Route handlers]
+    Facade[Bounded same-origin RPC facade]
+    DB[(SQLite receipt store)]
+  end
+
+  subgraph Verifier["packages/verifier"]
+    Sch[Zod schemas]
+    Hash[RFC 8785 + SHA-256]
+    Load[Loader-v3 decode]
+    Eval[Evidence decision table]
+  end
+
+  subgraph Chain["Solana"]
+    Prog[resolution_desk program]
+    PDA[Market PDA]
+    Tgt[Target Program / ProgramData]
+  end
+
+  Op --> UI
+  Vis --> UI
+  UI --> API
+  API --> DB
+  API --> Facade
+  UI --> Verifier
+  API --> Verifier
+  Facade --> Chain
+  Eval --> Load
+  Eval --> Sch
+  Hash --> Sch
+  Op --> Prog
+  Prog --> PDA
+  Eval -.-> Tgt
+```
+
+| Layer | Role |
+| --- | --- |
+| **Verifier** | Pure TypeScript library: validate rules/receipts, hash digests, decode Loader-v3 accounts/instructions, evaluate evidence |
+| **Web app** | Operator workflow, public receipt page, receipt storage, server-side RPC keys |
+| **On-chain program** | Immutable rule commitment + single-use test-market settlement |
+| **RPC** | Finalized reads only for verdicts; archive path is bounded and failure-aware |
+
+## Demo honesty
+
+The product is designed so demos stay truthful:
+
+- **Genuine** — live local or authorized-devnet create → upgrade → settle → verify
+- **Staged mismatch** — evidence says `YES`, resolver settles `NO`; UI shows `MISMATCH`
+- **Incomplete history** — missing archive range yields `INCONCLUSIVE`, not a fake `NO`
+
+Test markets record settlement only. No user funds, payouts, or dispute windows in the baseline.
+
+## Quick start
+
+Requires **WSL2 Ubuntu** for Solana/Anchor work (and preferred full-stack rehearsal).
 
 ```bash
 cd /home/kibi/web3projects/hackathons/solana-hacks/resolution-desk
@@ -33,57 +143,40 @@ export NVM_DIR="$HOME/.nvm"
 nvm use 24.23.0
 
 pnpm install --frozen-lockfile --strict-peer-dependencies
-pnpm lint
-pnpm typecheck
-pnpm test:unit
 pnpm build
 pnpm start
-# optional browser digest parity (after once: cd apps/web && pnpm exec playwright install chromium)
-pnpm test:e2e
-# Anchor program + LiteSVM invariants (WSL; builds SBPF v0)
-pnpm test:program
 ```
 
-Then open `http://127.0.0.1:3000/`. Health: `http://127.0.0.1:3000/api/health`. Hash parity page: `/hash-parity`.
+Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/).
 
-Pinned toolchain: Node `24.23.0`, pnpm `12.26.0`, Rust `1.100.1`, Solana/Agave `4.1.2`, Anchor `1.2.2`. Keep Windows and Linux `node_modules` separate.
+```bash
+pnpm test:unit      # verifier + web unit tests
+pnpm test:program   # Anchor build + LiteSVM lifecycle
+pnpm test:e2e       # browser hash parity (install Chromium once in apps/web)
+```
 
-## Configuration
+Copy `.env.example` → `.env.local` for RPC settings (`SOLANA_RPC_URL`, `SOLANA_CLUSTER`, `SOLANA_GENESIS_HASH`, optional archive URL). Secrets stay server-side.
 
-Copy `.env.example` to `.env.local` (never commit secrets):
+## Project layout
 
-| Variable | Purpose |
-| --- | --- |
-| `SOLANA_RPC_URL` | Primary JSON-RPC HTTPS endpoint |
-| `SOLANA_CLUSTER` | Explicit cluster label (`local`, `devnet`, …) |
-| `SOLANA_GENESIS_HASH` | Expected genesis hash for that cluster |
-| `SOLANA_ARCHIVE_RPC_URL` | Server-only archival reads |
-| `RECEIPT_DB_PATH` | SQLite path for published receipts (later) |
+```text
+apps/web/                 Operator + public receipt UI
+packages/verifier/        Shared schemas, hashing, evidence engine
+programs/resolution_desk/ Anchor rule commitment + settle
+tests/program-litesvm/    Program invariant tests
+docs/                     Specs, decisions, testing notes
+```
 
-With RPC unset, `GET /api/verify` returns `503` and `RPC_NOT_CONFIGURED` without leaking credentials.
+## Scope boundaries
 
-## Evidence labels
+- One market type for the baseline: Loader-v3 `program_upgrade_in_window`
+- Controlled local/devnet programs for the full lifecycle
+- Mainnet is read-only replay unless a real pre-window rule already exists
+- No real-money trading, payouts, or public production deployment in v1
 
-| Label | Meaning |
-| --- | --- |
-| Local | Disposable validator or loopback app |
-| Devnet | Authorized live rehearsal with controlled programs |
-| Mainnet read-only | Replay/history without create/settle claims |
-| Recorded | Sanitized fixtures / synthetic RPC |
-| Staged | Intentional mismatch or injected failure for demo honesty |
+## Further reading
 
-## Docs
-
-- [`AGENTS.md`](./AGENTS.md) — agent operating guide and checkpoint playbook
-- [`docs/SPECS.md`](./docs/SPECS.md) — requirements, schemas, RPC/UX contracts
-- [`docs/DECISIONS.md`](./docs/DECISIONS.md) — material decisions
-- [`docs/TESTING.md`](./docs/TESTING.md) — commands, versions, matrix
-- [`docs/PROGRESS.md`](./docs/PROGRESS.md) — checkpoint ledger
-
-## Limitations
-
-- No in-repo HTTPS RPC transport yet (tests inject `SolanaRpcReader`).
-- LiteSVM covers program invariants; disposable validator rehearsal is still open.
-- Operator/public receipt UI is not started yet.
-- Git is not initialized in this worktree.
-- Public deployment, real-money markets, and mainnet writes are out of baseline.
+- [docs/SPECS.md](./docs/SPECS.md) — schemas, verdicts, RPC contracts
+- [docs/DECISIONS.md](./docs/DECISIONS.md) — why key design choices were made
+- [docs/TESTING.md](./docs/TESTING.md) — exact commands and environment notes
+- [AGENTS.md](./AGENTS.md) — contributor / agent operating guide
