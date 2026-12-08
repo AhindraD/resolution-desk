@@ -10,7 +10,7 @@
 | CP-03 · Evidence evaluator | `VERIFIED` |
 | CP-04 · Local settlement | `VERIFIED` |
 | CP-05 · End-to-end workflow | `IN_PROGRESS` |
-| CP-06 · Devnet rehearsal | `NOT_STARTED` |
+| CP-06 · Devnet rehearsal | `IN_PROGRESS` |
 | CP-07 · Release candidate | `NOT_STARTED` |
 
 ## Requirement coverage map
@@ -298,6 +298,15 @@
 - PASS: `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` (2 Chromium tests). The second receipt kept the same rule and NO evidence but had a different valid digest. The recheck showed UNVERIFIABLE, the explicit digest mismatch, and the original on-chain digest. The original receipt export remained identical, with only two wallet signatures in the test. Artifact directory: `test-output/local-market.ZHHr6u`.
 - PASS: `git diff --check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70), `pnpm test:integration` (2), and `CI=1 RD_PLAYWRIGHT_PORT=3119 pnpm test:e2e` (6 passed, 2 gated). Devnet NOT RUN.
 
+### CP-06 · Read-only devnet preflight
+
+- Status: `VERIFIED` for the read-only preflight slice. CP-06 remains `IN_PROGRESS`. Baseline: `4494f9f`.
+- Requirements: RD-01, RD-02, RD-05, RD-06.
+- Changed files: `scripts/devnet-preflight.mjs`, `package.json`, testing notes, and this ledger.
+- PASS: `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` read public devnet genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG` and finalized slot `530934527`. `getBlock` and `getTransaction` returned a consistent finalized transaction body for slot `529934527`, signature `LEHPfYNxWp2apYKW6u5wcVzuLFA2gZ9YqbnoAEuuM3dCj9Ad6kTHgMZXDgSiSsYuDJTXmpBstJBVBKQbH5rXbY2`. This was a public devnet archive sample, not a Resolution Desk upgrade or proof of complete history.
+- Deployment readiness: FAIL. The probe exited 1 because Resolution Desk `AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp` was absent. A separate finalized `solana program show` also found the local test target `Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf` absent. The local deployment files derive those public IDs and the SBPF v3 artifact exists.
+- PASS: `pnpm lint` and `git diff --check`. Signed devnet and browser checks: NOT RUN. Requires an owner-authorized, funded devnet deployer and a controlled deployed target.
+
 ## Next action
 
-CP-06: Prepare the authorized devnet rehearsal with a funded test signer, controlled target, and verified devnet RPC. Probe the matching archive endpoint before relying on historical reads. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
+CP-06: Obtain the owner-authorized funded devnet signer, deploy both programs, then run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.

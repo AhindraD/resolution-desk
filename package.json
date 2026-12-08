@@ -14,6 +14,7 @@
     "test:integration": "bash scripts/with-test-postgres.sh vitest run --config vitest.integration.config.ts",
     "test:e2e": "bash scripts/with-test-postgres.sh pnpm --filter @resolution-desk/web test:e2e",
     "test:program": "bash scripts/test-program.sh",
+    "test:devnet-preflight": "node scripts/devnet-preflight.mjs",
     "test:local-smoke": "bash scripts/local-market-smoke.sh",
     "test:local-upgrade-smoke": "bash scripts/local-upgrade-smoke.sh",
     "db:generate": "pnpm --filter @resolution-desk/web db:generate",
