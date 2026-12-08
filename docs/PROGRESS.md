@@ -243,6 +243,15 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Landing product story
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `3f6cce8`. Requirement: RD-05.
+- Kept the comparator hero and replaced the sections beneath it. Added the verification gap, four selectable diagrams with corresponding copy, pixel-art audience cards, a responsive comparison table, and footer links for docs and ecosystem tooling.
+- Initial targeted Chromium run failed (exit 1) because the operator link appeared in both header and audience card. Scoped the check to the header occurrence.
+- Final PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), `pnpm test:integration` (2 tests), `CI=1 RD_PLAYWRIGHT_PORT=3126 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (2 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3126 pnpm test:e2e` (6 passed, 2 live tests gated).
+- Reviewed full-page Chromium captures and confirmed all comparison columns fit at 390 px. Captures: `apps/web/test-results/landing-Settlement-Comparator-landing-page-at-*/landing-story.png`.
+- Next: resume CP-06 devnet rehearsal when the deploy path is ready.
+
 ### CP-05 · Procedural comparator hero
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `839d8e8`. Requirement: RD-05.

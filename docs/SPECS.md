@@ -176,7 +176,7 @@ The landing hero introduces wallet-free settlement verification with the headlin
 
 The hero draws two graphite plates on a Canvas 2D surface. A damped spring controls the gap. A sufficiently fast contact triggers sparks and a brief mint pulse on the demo MATCH indicator. Horizontal pointer position moves the reflection; distance from the vertical center changes separation. The loop pauses offscreen and after settling. Reduced motion renders a still joined pose. The original artwork is the fallback.
 
-The walkthrough expands four native disclosure panels for rule commitment, finalized evidence, receipt replay, and settlement comparison. The rule panel starts open. Scrolling forward or backward opens the corresponding stage and folds the previous one. Keyboard and pointer toggles take precedence until the visitor scrolls again. Reduced motion keeps the panels manually operable and disables scroll activation and transitions. The matching and staged mismatch cards unfold as they enter view in supporting browsers.
+Below the hero, the gap section explains the need for committed rules, finalized evidence, and a separate settlement comparison. The feature section pairs four accessible controls and descriptions with animated diagrams. Slots are illustrative and the disagreement is staged. Audience cards link operators, readers, and reviewers to relevant entry points. The comparison table contrasts the supported Resolution Desk flow with a settlement record alone and a manual explorer/RPC workflow. The footer links to source, verification specs, testing, and ecosystem tooling.
 
 ### Judge-facing README
 

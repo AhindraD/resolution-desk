@@ -35,7 +35,7 @@ for (const width of [390, 1440]) {
     await expect(art).toHaveAttribute("data-gap", "0.000");
     await expect(art).toHaveAttribute("data-light", "0.000");
     await expect(comparison.getByText("MATCH", { exact: false })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Open operator" })).toHaveAttribute("href", "/operator");
+    await expect(page.getByRole("link", { name: "Open operator" }).first()).toHaveAttribute("href", "/operator");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath("landing.png"), fullPage: true });
 
@@ -45,62 +45,44 @@ for (const width of [390, 1440]) {
     await expect(page).toHaveURL(/#how-it-works$/);
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
 
-    const receiptPanel = page.locator("details").filter({ hasText: "Re-run the receipt" });
-    const receiptToggle = receiptPanel.locator("summary");
-    const receiptField = receiptPanel.getByText("Canonical JSON + SHA-256");
-    await expect(receiptField).toBeHidden();
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await expect.poll(() => receiptPanel.evaluate(
-      (panel) => getComputedStyle(panel, "::details-content").transitionProperty,
-    )).toContain("block-size");
-    await receiptToggle.focus();
-    await receiptToggle.press("Enter");
-    await expect(receiptField).toBeVisible();
-    await expect(page.getByText("Market PDA + rule hash")).toBeVisible();
-    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
-    await page.screenshot({ path: info.outputPath("walkthrough.png"), fullPage: true });
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await expect.poll(() => receiptPanel.evaluate(
-      (panel) => getComputedStyle(panel, "::details-content").transitionDuration,
-    )).toBe("0s");
-    await receiptToggle.click();
-    await expect(receiptField).toBeHidden();
+    await expect(page.getByRole("heading", { name: "The settlement is visible. Is the proof?" })).toBeVisible();
+    const feature = page.getByRole("group", { name: "Verification stages" });
+    const diagram = page.locator("#feature-diagram");
+    await expect(diagram.getByText("Rule commitment and market window")).toBeVisible();
+    const cases = [
+      ["Follow the finalized evidence", "Finalized upgrade inside the window", "Incomplete history"],
+      ["Replay a wallet-free receipt", "Receipt verification inputs", "Readers can recompute the digest"],
+      ["Compare the two outcomes", "Evidence YES versus settlement NO", "A disagreement stays visible"],
+    ];
+    for (const [buttonName = "", chartName = "", copy = ""] of cases) {
+      const button = feature.getByRole("button", { name: buttonName });
+      await button.focus();
+      await button.press("Enter");
+      await expect(button).toHaveAttribute("aria-pressed", "true");
+      await expect(diagram.getByText(chartName)).toBeVisible();
+      await expect(feature.getByText(copy, { exact: false })).toBeVisible();
+    }
+    await expect(page.getByRole("heading", { name: "Market operators" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Reviewers and builders" })).toBeVisible();
+    const comparisonTable = page.getByRole("table");
+    await expect(comparisonTable.getByRole("columnheader", { name: "Resolution Desk" })).toBeVisible();
+    await expect(comparisonTable.getByLabel("Included")).toHaveCount(7);
+    const tableFrame = page.getByRole("region", { name: "Verification workflow comparison" });
+    expect(await tableFrame.evaluate((frame) => frame.scrollWidth)).toBeLessThanOrEqual(
+      await tableFrame.evaluate((frame) => frame.clientWidth),
+    );
+    const footer = page.getByRole("navigation", { name: "Footer" });
+    await expect(footer.getByRole("link", { name: "Testing guide" })).toHaveAttribute("href", /docs\/TESTING\.md$/);
+    await expect(footer.getByRole("link", { name: "Solana" })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-    const examples = page.getByRole("region", { name: "Read the two outcomes" });
-    await expect(examples.getByRole("link", { name: /Open example receipt/ })).toHaveAttribute("href", "/r/demo");
-    await expect(examples.getByRole("link", { name: /Open staged receipt/ })).toHaveAttribute("href", "/r/demo-mismatch");
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    await page.screenshot({ path: info.outputPath("landing-story.png"), fullPage: true });
 
-    await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.goto("/");
-    const panels = page.locator("#how-it-works details");
-    const scrollToStep = async (index: number) => {
-      await panels.first().evaluate((panel, step) => {
-        const top = panel.getBoundingClientRect().top + window.scrollY;
-        const stride = Math.min(180, window.innerHeight * 0.22);
-        window.scrollTo({ top: top - window.innerHeight * 0.68 + stride * (step + 0.3), behavior: "instant" });
-      }, index);
-    };
-    await scrollToStep(2);
-    await expect(panels.nth(2)).toHaveAttribute("open", "");
-    await expect(panels.first()).not.toHaveAttribute("open", "");
-    await scrollToStep(1);
-    await expect(panels.nth(1)).toHaveAttribute("open", "");
-    await expect(panels.nth(2)).not.toHaveAttribute("open", "");
-    await scrollToStep(3);
-    await expect(panels.nth(3)).toHaveAttribute("open", "");
-    await expect(panels.nth(1)).not.toHaveAttribute("open", "");
-
-    await page.emulateMedia({ reducedMotion: "reduce" });
-    await scrollToStep(0);
-    await expect(panels.nth(3)).toHaveAttribute("open", "");
-    await expect(panels.first()).not.toHaveAttribute("open", "");
-
-    await page.getByRole("link", { name: "Verify a receipt" }).click();
+    await page.getByRole("link", { name: "Verify a receipt" }).first().click();
     await expect(page).toHaveURL(/\/r\/demo$/);
     await expect(page.getByRole("heading", { name: "Settlement receipt" })).toBeVisible();
     await page.goto("/");
-    await page.getByRole("link", { name: "See a staged mismatch" }).click();
+    await page.getByRole("link", { name: "Open the staged mismatch" }).click();
     await expect(page.getByText(/Staged contradiction/)).toBeVisible();
     expect(errors).toEqual([]);
   });
