@@ -1,0 +1,93 @@
+# Resolution Desk decisions
+
+Record material choices with context, options, rationale, consequences, and verification.
+
+## DEC-001 · Exclusive opening boundary
+
+- Date: 2026-12-08
+- Context: Draft wording used an inclusive start; prior agreement in this workspace was exclusive.
+- Options: Inclusive `[S,C]` vs exclusive opening `(S,C]` with `S < upgradeSlot <= C`.
+- Decision: Exclusive opening. Qualifying upgrades satisfy `S < slot <= C` and `S < C`.
+- Consequences: All evaluators and fixtures must test `S`, `S+1`, `C`, `C+1`.
+- Verification: CP-03 unit tests for the four boundaries; CP-05/06 demos use the same wording.
+
+## DEC-002 · Test-only settlement, no user funds
+
+- Date: 2026-12-08
+- Context: Prediction-market products usually imply collateral and payouts.
+- Options: Full venue economics vs settlement record only.
+- Decision: Baseline market records settlement only. No deposits, payouts, or dispute windows.
+- Consequences: UI and docs must not imply executed refunds/payouts unless verified on-chain.
+- Verification: Program ABI has no collateral/payout instructions; README limitations section.
+
+## DEC-003 · Verifier comparison is authoritative for discrepancy display
+
+- Date: 2026-12-08
+- Context: Resolver retains signing authority and may disagree with evidence.
+- Options: Force settlement to match verdict vs allow mismatch and surface it.
+- Decision: Allow intentional mismatch. Receipt shows evidence verdict, settlement outcome, and `MATCH`/`MISMATCH`.
+- Consequences: DEMO-03 stages a contradiction; mismatch is a success path for honesty, not a bug.
+- Verification: CP-05 browser coverage for matching and mismatched outcomes.
+
+## DEC-004 · Toolchain pins (2026-12-08 matrix)
+
+- Date: 2026-12-08
+- Context: AGENTS.md selected pins for Node 24, pnpm, Next, Anchor 1.2.2, Agave 4.1.2, Rust 1.100.1.
+- Options: Follow published newest vs selected compatibility set.
+- Decision: Use the selected pin column from AGENTS.md. Prove install/build/validator gates in CP-01+.
+- Consequences: Lockfiles and toolchain files must match pins; drift requires matrix + doc updates.
+- Verification: Observed versions recorded in `docs/TESTING.md` at CP-00; clean install gates at CP-01.
+
+## DEC-005 · Market PDA is the v1 anchor trust root
+
+- Date: 2026-12-08
+- Context: Rules need a pre-window commitment bound to market and cluster.
+- Options: Memo-only attestation, external registry, or on-chain Market PDA.
+- Decision: Resolution Desk `Market` PDA is the v1 anchor. Memo may be added later as attestation, not an alternate trust root.
+- Consequences: Verifier checks program ownership, PDA derivation, stored fields, and creation record with `created_slot < S`.
+- Verification: CP-02 hash binding; CP-04 create_market invariants; CP-05 anchor failure UX.
+
+## DEC-006 · Development runtime is WSL2 Ubuntu
+
+- Date: 2026-12-08
+- Context: Host is Windows; Solana/Anchor tooling is installed in WSL.
+- Options: Native Windows tooling vs WSL2 for Solana stack and preferred full-stack rehearsal.
+- Decision: Run Rust, Anchor, Solana CLI/validator, and preferred web/validator rehearsal in WSL2. Keep pnpm `node_modules` separate across Windows and Linux.
+- Consequences: Docs and scripts assume WSL paths; Windows-only pnpm installs are unsupported for the Solana path.
+- Verification: CP-00 toolchain probe ran in WSL; CP-01 install/build recorded from the same environment.
+
+## DEC-007 · Receipt storage is local SQLite; chain is source of truth
+
+- Date: 2026-12-08
+- Context: Need publish/lookup without hosted DB services.
+- Options: Hosted DB, filesystem JSON only, or Node `node:sqlite`.
+- Decision: SQLite via Node 24 `node:sqlite` for immutable receipt JSON keyed by digest. Chain remains source of truth for anchors and settlement.
+- Consequences: Idempotent re-publish by digest; tests use in-memory/temp DB; no Redis/queue in v1.
+- Verification: CP-01/05 storage probes; SQLite version recorded from pinned Node.
+
+## DEC-008 · ESLint 10 with Next plugin peer allowlist
+
+- Date: 2026-12-08
+- Context: Selected pin is `eslint@10.16.0`. `eslint-config-next@16.5.1` declares `eslint >=9`, but transitive `eslint-plugin-import`, `eslint-plugin-jsx-a11y`, and `eslint-plugin-react` still advertise peers through ESLint 9 only. FlatCompat against Next configs also failed under ESLint 10 (circular JSON in config validation).
+- Options: Downgrade to ESLint 9; disable strict peers; keep ESLint 10 with an explicit allowlist and native Next flat configs.
+- Decision: Keep `eslint@10.16.0`. Allow `eslint: "10"` in `pnpm-workspace.yaml` `peerDependencyRules.allowedVersions`. Import `eslint-config-next/core-web-vitals` and `eslint-config-next/typescript` as flat configs scoped to `apps/web`.
+- Consequences: `pnpm install --strict-peer-dependencies` succeeds; Next rules run in the root lint gate. Revisit when plugin peers declare ESLint 10.
+- Verification: CP-01 `pnpm lint` exit 0 with Next flat configs loaded.
+
+## DEC-009 · Workspace package layout for CP-01
+
+- Date: 2026-12-08
+- Context: Need a reproducible skeleton before schemas and programs.
+- Options: Single app package vs pnpm workspaces with shared verifier.
+- Decision: Root pnpm workspace with `apps/web` (Next.js) and `packages/verifier` (shared library). Verifier package exports built `dist/` for consumers; root `build` compiles verifier before the web app. Turbopack could not resolve TypeScript source files that import `.js` specifier paths.
+- Consequences: Root scripts orchestrate lint/typecheck/unit/build; web depends on `workspace:*`; verifier must be built before Next.
+- Verification: CP-01/CP-02 install/build/health probes.
+
+## DEC-010 · Domain-separated RFC 8785 hashing
+
+- Date: 2026-12-08
+- Context: Rules and receipt cores need deterministic, tamper-evident digests shared by Node and browser.
+- Options: JSON.stringify; custom canonicalizer; `canonicalize` (RFC 8785) + Web Crypto SHA-256.
+- Decision: UTF-8 of `<domain>\n` + RFC 8785 JSON, hashed with `crypto.subtle.digest("SHA-256")`. Domains: `resolution-desk/rule/v1`, `resolution-desk/receipt/v1`. Persist u64 fields as canonical decimal strings; reject leading zeros and values outside u64.
+- Consequences: Field reorder does not change digests; settlement observation is outside the receipt core hash; golden fixture pins expected hex digests.
+- Verification: CP-02 unit golden/tamper tests; Playwright `/hash-parity` Node/browser match.

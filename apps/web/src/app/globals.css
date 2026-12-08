@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+:root {
+  --ink: #10241c;
+  --panel: #edf4ef;
+  --accent: #0f7a4c;
+  --line: #b7cfc2;
+}
+
+html,
+body {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  background:
+    linear-gradient(180deg, #f5faf7 0%, #e7f0ea 48%, #dfeae3 100%);
+  font-family: "IBM Plex Sans", "Segoe UI", "Helvetica Neue", sans-serif;
+}

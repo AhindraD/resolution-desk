@@ -1,0 +1,163 @@
+# Resolution Desk specifications
+
+Status: CP-00 baseline. Source of truth for requirements until later checkpoints revise this file.
+
+## Accepted scope
+
+- Main track only: one market type, `program_upgrade_in_window`, for an already-deployed Loader-v3 program.
+- Complete lifecycle uses a self-controlled local or authorized-devnet program.
+- Test market records settlement and holds no user funds.
+- Out of baseline: real-money trading, payouts, dispute windows, sponsor integrations, additional market types, public deployment, mainnet writes.
+- Refund/cancellation policy may be described as configured; label it executed only when the venue does it and the app can verify that action.
+- Window wording: after opening slot `S` and at or before cutoff `C`, with `S < upgradeSlot <= C` and `S < C` (exclusive opening boundary).
+
+## Requirements
+
+| ID | Requirement | Primary checkpoints |
+| --- | --- | --- |
+| `RD-01` | Anchor an immutable rule before the market window and associate it with the intended market and cluster. | CP-02, CP-04, CP-05 |
+| `RD-02` | Derive an evidence verdict from finalized Solana state and transactions. Preserve uncertainty where coverage is insufficient. | CP-03, CP-05, CP-06 |
+| `RD-03` | Produce a versioned, tamper-evident receipt. A wallet-free visitor can independently recompute its checks. | CP-02, CP-05 |
+| `RD-04` | Read actual settlement from chain state, compare it to the evidence verdict, and display the resolver’s authority. | CP-04, CP-05 |
+| `RD-05` | Deliver a repeatable, accessible demo that distinguishes genuine execution, staged contradictions, and simulated provider failures. | CP-05, CP-06, CP-07 |
+| `RD-06` | Keep credentials private and read workloads bounded. Test failures and retries. | CP-01, CP-03, CP-05 |
+
+## Invariants
+
+1. Rule commitment precedes opening slot `S`. Creation slot satisfies `created_slot < S`.
+2. Verdicts use finalized reads only. Missing coverage yields `INCONCLUSIVE`, never inferred absence.
+3. Receipt core hashes exclude settlement and presentation metadata. Re-verification must not mutate the published core.
+4. Settlement is single-use, resolver-signed, and may intentionally disagree with evidence (`MISMATCH` is valid).
+5. Visitors verify without a wallet. Operator signing stays local.
+6. Secrets never enter Git, fixtures, screenshots, browser bundles, `NEXT_PUBLIC_*`, or logs.
+
+## Version 1 rule schema
+
+Serialize with unsigned decimal strings for u64 slots and market IDs (no leading zeroes except `"0"`). Public keys are canonical base58. Digests are lowercase 64-character hex. Reject unknown fields on persisted v1 objects.
+
+```json
+{
+  "version": 1,
+  "market_type": "program_upgrade_in_window",
+  "market": {
+    "id": "1",
+    "operator": "<base58>",
+    "resolver": "<base58>",
+    "program_id": "<Resolution Desk program base58>",
+    "address": "<market PDA base58>"
+  },
+  "network": { "cluster": "devnet", "genesis_hash": "<base58>" },
+  "target": { "program": "<base58>", "programdata": "<base58>" },
+  "window": { "start_slot": "100", "end_slot": "200" },
+  "predicate": "loader_v3_successful_upgrade_v1",
+  "evidence_policy": "finalized_loader_v3_v1",
+  "fallback": { "on_inconclusive": "manual_review" }
+}
+```
+
+- Market PDA seeds: `["market", operator bytes, market_id as eight little-endian bytes]` under the Resolution Desk program.
+- Canonical hash input: UTF-8 of domain + newline + RFC 8785 JSON. Domains: `resolution-desk/rule/v1`, `resolution-desk/receipt/v1`.
+- Fallback `manual_review` creates no payout, refund, or implied verdict.
+
+## Receipt envelope
+
+```json
+{
+  "receipt_core": {
+    "version": 1,
+    "rule": {},
+    "rule_hash": "<hex>",
+    "anchor": { "signature": "<base58>", "slot": "90" },
+    "evaluation": {
+      "finalized_context_slot": "210",
+      "verdict": "YES",
+      "checks": [],
+      "coverage_gaps": []
+    },
+    "verifier_version": "1.0.0"
+  },
+  "receipt_hash": "<hex>",
+  "settlement_observation": {
+    "confirmation": "confirmed_finalized",
+    "signature": "<base58>",
+    "outcome": "YES",
+    "comparison": "MATCH"
+  }
+}
+```
+
+### Verdicts and comparisons
+
+| Field | Values |
+| --- | --- |
+| Evidence verdict | `PENDING`, `INVALID_RULE`, `YES`, `NO`, `INCONCLUSIVE` |
+| Check status | `pass`, `fail`, `unknown`, `not_applicable` |
+| Settlement comparison | `MATCH`, `MISMATCH`, `PENDING`, `UNVERIFIABLE` |
+
+Stable check IDs: `cluster`, `rule_hash`, `anchor`, `close`, `target_linkage`, `lifecycle`, `qualifying_upgrade`, `archive_coverage`, `settlement`.
+
+### Evidence decision order
+
+Apply in order for the intended cluster, target program, and ProgramData account:
+
+1. Invalid rule digest/cluster/anchor/pre-window commitment → `INVALID_RULE`.
+2. Finalized context has not passed cutoff → `PENDING`.
+3. Successful matching Upgrade in `(S,C]` → `YES`.
+4. Latest validated deploy inside window with continuity → `YES` (state).
+5. Latest validated deploy at or before `S` with post-cutoff continuity → `NO` (state).
+6. Later deploy/lifecycle with full coverage and zero qualifying events → `NO`.
+7. Later deploy/lifecycle without coverage → `INCONCLUSIVE`.
+8. Failed upgrades, deployments, and authority changes never qualify.
+
+Boundary tests required: slots `S`, `S+1`, `C`, `C+1`.
+
+## Anchor program ABI (v1)
+
+| Item | Contract |
+| --- | --- |
+| `Market` | Version, bump, market ID, operator, resolver, rule hash, target Program and ProgramData, captured deploy slot, opening slot, cutoff, creation slot, typed settlement state. |
+| `create_market` | Operator signs. PDA derivation, loader ownership, Program↔ProgramData link, live executable, `captured_deploy_slot <= creation_slot < start_slot < end_slot`. No duplicate replace. |
+| `settle` | Resolver signs once after cutoff with approved outcome and receipt digest. Emits `MarketSettled`. |
+| Limits | No rule edit, resolver rotate, settlement overwrite, collateral, or user payouts. |
+
+Project-specific errors must distinctly cover duplicate settlement, bad target linkage, invalid window, early settlement, and unauthorized resolver.
+
+## RPC contract
+
+Read methods: `getGenesisHash`, `getSlot`, `getAccountInfo` / `getMultipleAccounts`, `getSignaturesForAddress`, `getTransaction`. Optional coverage: `getBlocks`, `getBlock`.
+
+Server RPC facade: same-origin, validated methods/inputs, timeouts, bounded concurrency and scans. Keys stay server-side.
+
+## UX states
+
+Operator: create preview/confirm, evidence review, publish, settle request with confirmed chain read.
+
+Public receipt order: rule → verdict → why → evidence links → settlement comparison.
+
+Required labeled states: progress, retry, invalid, pending, matching, mismatch, unverified/inconclusive. Keyboard-accessible; visitor path has no wallet prompt.
+
+## Package layout
+
+| Path | Responsibility | Status |
+| --- | --- | --- |
+| `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-02: schemas + canonical hashing; decoders next |
+| `programs/resolution_desk/` | Rule commitment and test-market settlement | Not started |
+| `apps/web/` | Operator flow, `/r/[id]`, RPC facade, SQLite receipt store | Skeleton (intro, health, missing-RPC verify) |
+| `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | Directories reserved |
+| `tests/` | Unit, integration, program, browser, opt-in live smoke | Unit tests live beside packages; integration stub ready |
+
+## Configuration (placeholder names only)
+
+| Env | Role |
+| --- | --- |
+| `SOLANA_RPC_URL` | Primary JSON-RPC endpoint |
+| `SOLANA_CLUSTER` | Explicit cluster label |
+| Expected genesis hash | Bound with cluster identity |
+| `SOLANA_ARCHIVE_RPC_URL` | Server-only archival reads |
+
+## Open questions
+
+1. Exact archive coverage policy bounds and when a bounded block scan is required vs signature paging alone.
+2. Whether a Memo attestation format is specified in v1 beyond “not a trust root.”
+3. Git initialization and remote hosting workflow (not yet present in the worktree).
+4. Hosted demo target (deferred; public deployment out of baseline).

@@ -1,0 +1,114 @@
+# Resolution Desk progress ledger
+
+## Checkpoint board
+
+| Checkpoint | Status |
+| --- | --- |
+| CP-00 · Baseline | `VERIFIED` |
+| CP-01 · Reproducible skeleton | `VERIFIED` |
+| CP-02 · Rule and receipt library | `VERIFIED` |
+| CP-03 · Evidence evaluator | `NOT_STARTED` |
+| CP-04 · Local settlement | `NOT_STARTED` |
+| CP-05 · End-to-end workflow | `NOT_STARTED` |
+| CP-06 · Devnet rehearsal | `NOT_STARTED` |
+| CP-07 · Release candidate | `NOT_STARTED` |
+
+## Requirement coverage map
+
+| ID | Mapped checkpoints | Current evidence |
+| --- | --- | --- |
+| `RD-01` | CP-02, CP-04, CP-05 | Spec + decisions only |
+| `RD-02` | CP-03, CP-05, CP-06 | Spec only |
+| `RD-03` | CP-02, CP-05 | Rule/receipt schemas + domain-separated digests; Node/browser golden parity |
+| `RD-04` | CP-04, CP-05 | Spec only |
+| `RD-05` | CP-05, CP-06, CP-07 | Demo matrix documented |
+| `RD-06` | CP-01, CP-03, CP-05 | Missing-RPC path returns readable `RPC_NOT_CONFIGURED` without secrets |
+
+---
+
+### CP-00 · Baseline and operating contract
+
+- Status: `VERIFIED`
+- Baseline commit or starting worktree: No git repository. Worktree contained only `AGENTS.md` at start.
+- Requirement IDs: Documentation baseline for `RD-01`–`RD-06` (no implementation yet)
+- Changed files:
+  - `docs/SPECS.md` (created)
+  - `docs/PROGRESS.md` (created)
+  - `docs/TESTING.md` (created)
+  - `docs/DECISIONS.md` (created)
+  - `README.md` (created)
+- Exact commands, exit codes, test counts:
+  - `git status` → not a git repository — NOT RUN for commit capture
+  - Tool probes after pin alignment: Node `24.23.0`, pnpm `12.26.0`, rustc `1.100.1`, solana/`solana-test-validator` `4.1.2`, anchor `1.2.2`, `node:sqlite` `3.54.1` — PASS
+- Evidence paths and finalized transaction signatures: none
+- Browser or live checks: NOT APPLICABLE
+- Known gaps: no git history; no application packages yet (closed by CP-01)
+- Next action: CP-01 skeleton
+
+---
+
+### CP-01 · Reproducible skeleton
+
+- Status: `VERIFIED`
+- Baseline commit or starting worktree: Still no git repository (uncommitted worktree)
+- Requirement IDs: `RD-06` (config/error hygiene); workspace foundation for later RDs
+- Changed files:
+  - Root: `package.json`, `pnpm-workspace.yaml`, `pnpm-lock.yaml`, `tsconfig.base.json`, `eslint.config.mjs`, `vitest.config.ts`, `vitest.integration.config.ts`, `.nvmrc`, `.gitignore`, `.env.example`, `README.md`
+  - `packages/verifier/**`
+  - `apps/web/**`
+  - Docs: `docs/PROGRESS.md`, `docs/TESTING.md`, `docs/DECISIONS.md`, `docs/SPECS.md` (layout already planned)
+- Exact commands, exit codes, test counts:
+  - `pnpm install --frozen-lockfile --strict-peer-dependencies` → exit 0 — PASS
+  - `pnpm lint` → exit 0 — PASS (Next flat configs scoped to `apps/web`)
+  - `pnpm typecheck` → exit 0 — PASS
+  - `pnpm test:unit` → exit 0 — **7 passed** (2 files) — PASS
+  - `pnpm build` → exit 0 — PASS
+  - `pnpm start` + `curl` health → `200` `{"ok":true,"service":"resolution-desk","verifier_version":"1.0.0"}` — PASS
+  - `curl` verify with RPC unset → `503` `RPC_NOT_CONFIGURED` — PASS
+  - Home HTML includes `Resolution Desk` — PASS
+  - `@solana/web3.js` lockfile major check — NOT APPLICABLE (dependency not introduced yet)
+  - Playwright e2e / validator — NOT RUN
+- Evidence paths and finalized transaction signatures: none on-chain; local HTTP probes only
+- Browser or live checks: curl against production server; interactive browser NOT RUN
+- Known gaps, cause, and affected acceptance criteria:
+  - No git init/remote yet — owner workflow pending
+  - Chromium not installed — CP-05
+  - Schemas/hashing not implemented — CP-02
+- Next action: Start **CP-02 · Rule and receipt library** — Zod schemas, RFC 8785 canonicalization, domain-separated SHA-256, golden vectors, Node digest tests (browser parity follows).
+
+---
+
+### CP-02 · Rule and receipt library
+
+- Status: `VERIFIED`
+- Baseline commit or starting worktree: Still no git repository
+- Requirement IDs: `RD-03` (tamper-evident receipt core); supports `RD-01` hashing binding
+- Changed files:
+  - `packages/verifier/src/**` (schemas, encoding, canonical hash, window)
+  - `packages/verifier/fixtures/golden-v1.json`
+  - `packages/verifier/scripts/gen-golden.mjs`
+  - `apps/web/src/app/hash-parity/page.tsx`
+  - `apps/web/e2e/hash-parity.spec.ts`
+  - Docs updates under `docs/` and `README.md`
+- Exact commands, exit codes, test counts:
+  - `pnpm lint` → 0 — PASS
+  - `pnpm typecheck` → 0 — PASS
+  - `pnpm test:unit` → 0 — **21 passed** (5 files) — PASS
+  - `pnpm build` → 0 — PASS
+  - `pnpm exec playwright install chromium` (from `apps/web`) → 0 — PASS
+  - `pnpm test:e2e` → 0 — **1 passed** (Node/browser digest parity) — PASS
+- Evidence paths and finalized transaction signatures:
+  - Golden fixture: `packages/verifier/fixtures/golden-v1.json`
+  - Rule hash: `80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0`
+  - Receipt hash: `dfa8f235d1c04109db767f351101661b63ce994bc4e1eaca5fea6dba3db020dd`
+- Browser or live checks: Playwright Chromium `/hash-parity` matches golden digests — PASS
+- Known gaps, cause, and affected acceptance criteria:
+  - Market PDA derivation helper not implemented yet (schema validates address shape only)
+  - No evidence evaluator yet — CP-03
+- Next action: **CP-03 · Evidence evaluator**
+
+---
+
+## Next action
+
+**CP-03**: Implement ProgramData parsing, window/evidence decision table, bounded archive adapter, coverage/reason codes, and fixture-backed unit/integration tests.

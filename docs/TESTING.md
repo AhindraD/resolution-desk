@@ -1,0 +1,103 @@
+# Resolution Desk testing plan
+
+## Environment
+
+| Item | Observed at CP-00 (2026-12-08) | Status |
+| --- | --- | --- |
+| OS / WSL | WSL2, distro `Ubuntu-24.04`, guest `Ubuntu 26.04.1 LTS (resolute)`, kernel `6.18.58.1-microsoft-standard-WSL2` | PASS |
+| Working directory | `/home/kibi/web3projects/hackathons/solana-hacks/resolution-desk` | PASS |
+| Git | Not a git repository | NOT RUN (no `.git`) |
+| Node.js | `v24.23.0` via nvm (installed and set as nvm default during CP-00) | PASS |
+| pnpm | `12.26.0` via corepack | PASS |
+| Rust / Cargo | `rustc 1.100.1 (20ddd0171 2026-11-25)`, matching cargo (updated from 1.99.1 during CP-00) | PASS |
+| Solana CLI | `solana-cli 4.1.2` | PASS |
+| Local validator | `solana-test-validator 4.1.2` | PASS (binary present; launch smoke NOT RUN) |
+| Anchor CLI | `anchor-cli 1.2.2` (avm current) | PASS |
+| SBF platform-tools | Cache `~/.cache/solana/v1.57/platform-tools`; `version.md` reports Agave rust/cargo SHAs and `2.1.0` | PASS (recorded; build smoke NOT RUN) |
+| `node:sqlite` | `SELECT sqlite_version()` → `3.54.1` under Node `24.23.0` | PASS |
+| Playwright Chromium | `@playwright/test@1.65.2`; Chromium installed via `pnpm exec playwright install chromium` in `apps/web` | PASS |
+| RPC credentials | None configured for CP-01 health/missing-RPC probes | NOT APPLICABLE |
+
+### Shell preamble for WSL checks
+
+```bash
+cd /home/kibi/web3projects/hackathons/solana-hacks/resolution-desk
+export NVM_DIR="$HOME/.nvm"
+. "$NVM_DIR/nvm.sh"
+nvm use 24.23.0
+```
+
+## Root scripts (CP-01)
+
+| Script | Purpose | CP-01 result |
+| --- | --- | --- |
+| `pnpm install --frozen-lockfile --strict-peer-dependencies` | Clean lockfile install | PASS |
+| `pnpm lint` | ESLint + Next flat rules for `apps/web` | PASS |
+| `pnpm typecheck` | Verifier + web `tsc --noEmit` | PASS |
+| `pnpm test:unit` | Vitest unit suite | PASS — 21 tests / 5 files (CP-02) |
+| `pnpm test:integration` | Recorded/synthetic RPC and storage | NOT RUN (passWithNoTests stub) |
+| `pnpm test:e2e` | Playwright Chromium hash parity | PASS — 1 test (CP-02) |
+| `pnpm build` | Verifier `tsc` + Next production build | PASS |
+| `pnpm start` | Production server on `127.0.0.1:3000` | PASS (health + missing RPC) |
+| Program tests | Separate documented script (LiteSVM / validator) | NOT RUN |
+| Devnet smoke | Opt-in only | NOT RUN |
+
+## Bootstrap gates
+
+1. Tool versions (this file) — CP-00 recorded.
+2. `pnpm install --frozen-lockfile --strict-peer-dependencies`, `lint`, `typecheck`, `test:unit`, `build` — CP-01.
+3. `anchor build` + program tests + local validator RPC smoke — CP-04.
+4. `pnpm exec playwright install chromium` + browser suite — CP-05.
+5. Opt-in authorized devnet rehearsal — CP-06.
+
+## Network distinctions
+
+| Mode | Use |
+| --- | --- |
+| Local validator | Ordinary development, program execution claims, slot lifecycle |
+| Recorded / synthetic RPC | Offline unit and integration tests |
+| Devnet (opt-in) | Authorized controlled-program rehearsal only |
+| Mainnet | Read-only replay at most; not a create/settle demo unless a real pre-window rule exists |
+
+## Fixture provenance rules
+
+- Public fixtures are sanitized: no private keys, seed phrases, or private RPC URLs.
+- Label staged contradictions and injected archive failures explicitly. Never mark a mock as live.
+- Prefer ignored `test-output/` paths for screenshots/traces; keep a deliberate sanitized fixture manifest for demos.
+
+## Test matrix (by checkpoint)
+
+| Checkpoint | Checks |
+| --- | --- |
+| CP-00 | Git/tool availability; docs exist; requirement→checkpoint map |
+| CP-01 | Clean install, lint, typecheck, unit smoke, build, health route, missing RPC error |
+| CP-02 | Golden RFC 8785/SHA-256, reorder, malformed, unsafe integers, Node/browser digest parity |
+| CP-03 | Decision table, boundaries, coverage gaps, fixtures for inner/versioned txs |
+| CP-04 | create/settle invariants on disposable validator |
+| CP-05 | Operator vs visitor Playwright contexts; match/mismatch/pending/unverifiable |
+| CP-06 | Live create/upgrade/settle signatures; staged mismatch; late upgrade |
+| CP-07 | Clean checkout README path; cumulative applicable suites |
+
+## Demo scenarios
+
+| ID | Pass condition |
+| --- | --- |
+| `DEMO-01` | In-window upgrade, resolver YES, public `MATCH` |
+| `DEMO-02` | Qualifying upgrade then post-cutoff upgrade; history still YES |
+| `DEMO-03` | Evidence YES, staged settlement NO → `MISMATCH` |
+| `DEMO-04` | Injected missing history → `INCONCLUSIVE` |
+| `DEMO-05` | Verified unchanged / full coverage → `NO` |
+| `DEMO-06` | Tampered receipt/rule detected before agreement |
+
+## Smoke procedure
+
+1. Apply shell preamble; confirm `node`/`pnpm` pins.
+2. `pnpm install --frozen-lockfile --strict-peer-dependencies`
+3. `pnpm lint && pnpm typecheck && pnpm test:unit && pnpm build`
+4. `pnpm start` then:
+   - `curl -i http://127.0.0.1:3000/api/health` → `200` with `ok: true`
+   - `curl -i http://127.0.0.1:3000/api/verify` with RPC unset → `503` / `RPC_NOT_CONFIGURED`
+   - `curl -s http://127.0.0.1:3000/` includes `Resolution Desk`
+5. Confirm verify error text has no secret/token material.
+
+Validator and browser steps are added when those packages/scripts exist.

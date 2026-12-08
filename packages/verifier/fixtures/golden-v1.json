@@ -1,0 +1,100 @@
+{
+  "keys": [
+    "g35TxFqwMx95vCk63fTxGTHb6ei4W24qg5t2x6xD3fu",
+    "jwV7SyvqCSrVcKibYvurCCWr7DUmT7yRYPmY9QwvrLG",
+    "oqtkwi1j2wZuJSh74CMk7wk77nFUQDt1Qhf3Liweezd",
+    "skJQSS6csSHJzZfcZToe3gyN8M2BMKnbH1YYY2wNTez",
+    "wei3wABWhvzigge84jFXySCd8untJRhB9KS3jLw6GKM",
+    "21Z7hRtGQYRi8NocdZzhRuBRt9UZbFXbm1dKYvevp4yi",
+    "25TXLvcMJNvRY4vb95G9Kpvf9A3LJCdWLswD47xvXse5",
+    "29MvzRLSCDR8wm3ZeaXbDkftQAc719jQvkF6ZKGvFgJS"
+  ],
+  "rule": {
+    "version": 1,
+    "market_type": "program_upgrade_in_window",
+    "market": {
+      "id": "1",
+      "operator": "g35TxFqwMx95vCk63fTxGTHb6ei4W24qg5t2x6xD3fu",
+      "resolver": "jwV7SyvqCSrVcKibYvurCCWr7DUmT7yRYPmY9QwvrLG",
+      "program_id": "oqtkwi1j2wZuJSh74CMk7wk77nFUQDt1Qhf3Liweezd",
+      "address": "skJQSS6csSHJzZfcZToe3gyN8M2BMKnbH1YYY2wNTez"
+    },
+    "network": {
+      "cluster": "local",
+      "genesis_hash": "wei3wABWhvzigge84jFXySCd8untJRhB9KS3jLw6GKM"
+    },
+    "target": {
+      "program": "21Z7hRtGQYRi8NocdZzhRuBRt9UZbFXbm1dKYvevp4yi",
+      "programdata": "25TXLvcMJNvRY4vb95G9Kpvf9A3LJCdWLswD47xvXse5"
+    },
+    "window": {
+      "start_slot": "100",
+      "end_slot": "200"
+    },
+    "predicate": "loader_v3_successful_upgrade_v1",
+    "evidence_policy": "finalized_loader_v3_v1",
+    "fallback": {
+      "on_inconclusive": "manual_review"
+    }
+  },
+  "rule_canonical_json": "{\"evidence_policy\":\"finalized_loader_v3_v1\",\"fallback\":{\"on_inconclusive\":\"manual_review\"},\"market\":{\"address\":\"skJQSS6csSHJzZfcZToe3gyN8M2BMKnbH1YYY2wNTez\",\"id\":\"1\",\"operator\":\"g35TxFqwMx95vCk63fTxGTHb6ei4W24qg5t2x6xD3fu\",\"program_id\":\"oqtkwi1j2wZuJSh74CMk7wk77nFUQDt1Qhf3Liweezd\",\"resolver\":\"jwV7SyvqCSrVcKibYvurCCWr7DUmT7yRYPmY9QwvrLG\"},\"market_type\":\"program_upgrade_in_window\",\"network\":{\"cluster\":\"local\",\"genesis_hash\":\"wei3wABWhvzigge84jFXySCd8untJRhB9KS3jLw6GKM\"},\"predicate\":\"loader_v3_successful_upgrade_v1\",\"target\":{\"program\":\"21Z7hRtGQYRi8NocdZzhRuBRt9UZbFXbm1dKYvevp4yi\",\"programdata\":\"25TXLvcMJNvRY4vb95G9Kpvf9A3LJCdWLswD47xvXse5\"},\"version\":1,\"window\":{\"end_slot\":\"200\",\"start_slot\":\"100\"}}",
+  "rule_hash": "80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0",
+  "receipt_core": {
+    "version": 1,
+    "rule": {
+      "version": 1,
+      "market_type": "program_upgrade_in_window",
+      "market": {
+        "id": "1",
+        "operator": "g35TxFqwMx95vCk63fTxGTHb6ei4W24qg5t2x6xD3fu",
+        "resolver": "jwV7SyvqCSrVcKibYvurCCWr7DUmT7yRYPmY9QwvrLG",
+        "program_id": "oqtkwi1j2wZuJSh74CMk7wk77nFUQDt1Qhf3Liweezd",
+        "address": "skJQSS6csSHJzZfcZToe3gyN8M2BMKnbH1YYY2wNTez"
+      },
+      "network": {
+        "cluster": "local",
+        "genesis_hash": "wei3wABWhvzigge84jFXySCd8untJRhB9KS3jLw6GKM"
+      },
+      "target": {
+        "program": "21Z7hRtGQYRi8NocdZzhRuBRt9UZbFXbm1dKYvevp4yi",
+        "programdata": "25TXLvcMJNvRY4vb95G9Kpvf9A3LJCdWLswD47xvXse5"
+      },
+      "window": {
+        "start_slot": "100",
+        "end_slot": "200"
+      },
+      "predicate": "loader_v3_successful_upgrade_v1",
+      "evidence_policy": "finalized_loader_v3_v1",
+      "fallback": {
+        "on_inconclusive": "manual_review"
+      }
+    },
+    "rule_hash": "80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0",
+    "anchor": {
+      "signature": "anchor-signature-fixture-v1",
+      "slot": "90"
+    },
+    "evaluation": {
+      "finalized_context_slot": "210",
+      "verdict": "YES",
+      "checks": [
+        {
+          "id": "qualifying_upgrade",
+          "status": "pass",
+          "reason": "UPGRADE_IN_WINDOW",
+          "references": [
+            {
+              "kind": "transaction",
+              "value": "qualifying-upgrade-signature",
+              "slot": "150"
+            }
+          ]
+        }
+      ],
+      "coverage_gaps": []
+    },
+    "verifier_version": "1.0.0"
+  },
+  "receipt_canonical_json": "{\"anchor\":{\"signature\":\"anchor-signature-fixture-v1\",\"slot\":\"90\"},\"evaluation\":{\"checks\":[{\"id\":\"qualifying_upgrade\",\"reason\":\"UPGRADE_IN_WINDOW\",\"references\":[{\"kind\":\"transaction\",\"slot\":\"150\",\"value\":\"qualifying-upgrade-signature\"}],\"status\":\"pass\"}],\"coverage_gaps\":[],\"finalized_context_slot\":\"210\",\"verdict\":\"YES\"},\"rule\":{\"evidence_policy\":\"finalized_loader_v3_v1\",\"fallback\":{\"on_inconclusive\":\"manual_review\"},\"market\":{\"address\":\"skJQSS6csSHJzZfcZToe3gyN8M2BMKnbH1YYY2wNTez\",\"id\":\"1\",\"operator\":\"g35TxFqwMx95vCk63fTxGTHb6ei4W24qg5t2x6xD3fu\",\"program_id\":\"oqtkwi1j2wZuJSh74CMk7wk77nFUQDt1Qhf3Liweezd\",\"resolver\":\"jwV7SyvqCSrVcKibYvurCCWr7DUmT7yRYPmY9QwvrLG\"},\"market_type\":\"program_upgrade_in_window\",\"network\":{\"cluster\":\"local\",\"genesis_hash\":\"wei3wABWhvzigge84jFXySCd8untJRhB9KS3jLw6GKM\"},\"predicate\":\"loader_v3_successful_upgrade_v1\",\"target\":{\"program\":\"21Z7hRtGQYRi8NocdZzhRuBRt9UZbFXbm1dKYvevp4yi\",\"programdata\":\"25TXLvcMJNvRY4vb95G9Kpvf9A3LJCdWLswD47xvXse5\"},\"version\":1,\"window\":{\"end_slot\":\"200\",\"start_slot\":\"100\"}},\"rule_hash\":\"80cd06c8be883aee51b578b665d0eeef473fb6887e19aca50a02c682cdc06da0\",\"verifier_version\":\"1.0.0\",\"version\":1}",
+  "receipt_hash": "dfa8f235d1c04109db767f351101661b63ce994bc4e1eaca5fea6dba3db020dd"
+}

@@ -1,0 +1,10 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# eslint-config-next@16.5.1 accepts eslint >=9, but its transitive plugins
+# (import / jsx-a11y / react) still declare peers through eslint 9 only.
+# Keep the selected eslint@10.16.0 pin and allow this known gap (DEC-008).
+peerDependencyRules:
+  allowedVersions:
+    eslint: "10"
