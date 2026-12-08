@@ -254,6 +254,13 @@
 - Browser: `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e` PASS (6 tests, 2 live tests gated). Landing checks at 390 and 1440 px cover hero loading, keyboard workflow navigation, receipt destinations and browser errors. Screenshots are under `apps/web/test-results/landing-Settlement-Comparator-landing-page-at-*`.
 - Program and live network checks: NOT APPLICABLE to this visual slice.
 
+### CP-05 · Judge-facing README
+
+- Status: `VERIFIED` for the README slice. Baseline: `f5a28b4` plus uncommitted Settlement Comparator work.
+- Requirements: RD-03, RD-05. README leads with the staged contradiction, highlights actual desktop and mobile UI, and retains protocol, architecture, and local rehearsal details.
+- Changed files: `README.md`, `docs/assets/{receipt-flow,system-architecture}.svg`, and four desktop/mobile landing and receipt WebP screenshots.
+- Verification: Captured the built app in Chromium on local port 3114 at 1440 × 900 and 390 × 920. Both routes loaded at both sizes with no browser console errors. `git diff --check` passed. README section anchors and repository file links resolved, and the SVG and WebP assets decoded and rendered. App and chain regressions are NOT APPLICABLE to this documentation slice.
+
 ## Next action
 
 Finish the remaining CP-05 UI cases and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.

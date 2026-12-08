@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 654" role="img" aria-labelledby="title desc">
+<title id="title">Inside Resolution Desk</title><desc id="desc">The operator signs locally for the Anchor program. A Next.js app builds unsigned transactions, stores receipts in SQLite, and serves finalized RPC reads. Browser and server share the TypeScript verifier. The Market PDA records the rule digest and settlement; Loader-v3 accounts and transactions provide evidence.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#211018"/><stop offset=".48" stop-color="#0e0b13"/><stop offset="1" stop-color="#181333"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#ff9b4a"/><stop offset="1" stop-color="#a183fa"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#24202d"/><stop offset="1" stop-color="#15121e"/></linearGradient>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#cfb6f5"/></marker>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c3a7eb" opacity=".07"/></pattern>
+</defs>
+<rect x="1" y="1" width="1118" height="652" rx="16" fill="url(#bg)" stroke="#5b425b"/>
+<rect x="2" y="2" width="1116" height="650" rx="15" fill="url(#grid)"/>
+<g font-family="system-ui, sans-serif" fill="#fff2e5"><text x="35" y="59" fill="#fff2e5" font-size="36" font-weight="760">Inside Resolution Desk</text><text x="36" y="95" fill="#d5c5d6" font-size="22" font-weight="500">The browser verifies. The resolver signs. Solana records the result.</text><path d="M36 250V152l12-12h300v110z" fill="url(#metal)" stroke="#574662" />
+<path d="M36 152l12-12h300" fill="none" stroke="#ffad68" stroke-width="2"/>
+<text x="54" y="180" fill="#fff2e5" font-size="25" font-weight="730">Operator wallet</text>
+<text x="54" y="213" fill="#dbcedf" font-size="19" font-weight="500">Signs create and settle locally</text><path d="M404 250V152l12-12h300v110z" fill="url(#metal)" stroke="#574662" />
+<path d="M404 152l12-12h300" fill="none" stroke="#82f5b4" stroke-width="2"/>
+<text x="422" y="180" fill="#fff2e5" font-size="25" font-weight="730">Wallet-free browser</text>
+<text x="422" y="213" fill="#dbcedf" font-size="19" font-weight="500">Opens and re-runs the receipt</text><path d="M772 250V152l12-12h300v110z" fill="url(#metal)" stroke="#574662" />
+<path d="M772 152l12-12h300" fill="none" stroke="#ad87ff" stroke-width="2"/>
+<text x="790" y="180" fill="#fff2e5" font-size="25" font-weight="730">TypeScript verifier</text>
+<text x="790" y="213" fill="#dbcedf" font-size="19" font-weight="500">Schemas, digests, Loader-v3</text><path d="M192 251V296" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M560 251V296" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M720 195H767" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M36 429V312l12-12h668v129z" fill="url(#metal)" stroke="#574662" />
+<path d="M36 312l12-12h668" fill="none" stroke="#ffad68" stroke-width="2"/>
+<text x="54" y="340" fill="#fff2e5" font-size="25" font-weight="730">Next.js app</text>
+<text x="54" y="373" fill="#dbcedf" font-size="19" font-weight="500">Unsigned transaction builders and receipt routes</text>
+<text x="54" y="399" fill="#dbcedf" font-size="19" font-weight="500">Bounded same-origin RPC reads</text><path d="M772 429V312l12-12h300v129z" fill="url(#metal)" stroke="#574662" />
+<path d="M772 312l12-12h300" fill="none" stroke="#ad87ff" stroke-width="2"/>
+<text x="790" y="340" fill="#fff2e5" font-size="25" font-weight="730">SQLite</text>
+<text x="790" y="373" fill="#dbcedf" font-size="19" font-weight="500">Digest-keyed receipt JSON</text>
+<text x="790" y="399" fill="#dbcedf" font-size="19" font-weight="500">Immutable publication store</text><path d="M720 360H766" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M928 251V276H672V296" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M325 430V484" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M620 430V484" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M36 613V501l12-12h484v124z" fill="url(#metal)" stroke="#574662" />
+<path d="M36 501l12-12h484" fill="none" stroke="#fcae61" stroke-width="2"/>
+<text x="54" y="529" fill="#fff2e5" font-size="25" font-weight="730">Resolution Desk on Solana</text>
+<text x="54" y="562" fill="#dbcedf" font-size="19" font-weight="500">Anchor program and Market PDA</text>
+<text x="54" y="588" fill="#dbcedf" font-size="19" font-weight="500">Immutable rule hash and single-use settlement</text><path d="M552 613V501l12-12h520v124z" fill="url(#metal)" stroke="#574662" />
+<path d="M552 501l12-12h520" fill="none" stroke="#ad87ff" stroke-width="2"/>
+<text x="570" y="529" fill="#fff2e5" font-size="25" font-weight="730">Finalized Loader-v3 evidence</text>
+<text x="570" y="562" fill="#dbcedf" font-size="19" font-weight="500">Program, ProgramData and upgrade transactions</text>
+<text x="570" y="588" fill="#dbcedf" font-size="19" font-weight="500">Read by the verifier through Solana RPC</text></g></svg>

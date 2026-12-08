@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="apps/web/src/app/icon.png" alt="Resolution Desk logo" width="120" />
+  <img src="apps/web/src/app/icon.png" alt="Resolution Desk mark" width="72" />
 </p>
 
 <p align="center">
@@ -8,195 +8,112 @@
 
 # Resolution Desk
 
-**Independently checkable Solana prediction-market outcomes.**
+**The market settled. Does the evidence agree?**
 
-Resolution Desk lets anyone verify whether a market’s settlement matches the evidence on Solana — without trusting the operator’s write-up, and without connecting a wallet.
+Resolution Desk gives Solana prediction markets a public receipt anyone can open and re-run without a wallet. The receipt shows the rule committed before trading, the verdict derived from finalized chain evidence, and the outcome the authorized resolver actually recorded.
 
-## The problem
+## Start with the disagreement
 
-Prediction markets on Solana settle on rules that are often informal, late, or hard to re-check:
+Open the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch) after starting the app. The evidence says **YES**. The demo resolver outcome says **NO**. The receipt shows both and marks the comparison **`MISMATCH`**. Then open the [matching demo](http://127.0.0.1:3000/r/demo) to see what agreement looks like.
 
-- The “official” rule may appear after trading has already started.
-- Evidence lives in screenshots, Discord threads, or opaque admin tools.
-- A visitor cannot recompute the outcome from finalized chain data.
-- When the resolver’s settlement disagrees with reality, that disagreement is easy to hide and hard to prove.
+Both pages use labeled demo data. The [local validator rehearsal](#rehearse-the-full-lifecycle) runs the real create, evaluate, publish, settle, and recheck path. Its upgrade variant records a qualifying upgrade, adds a second upgrade after cutoff, and still finds the earlier event in finalized history.
 
-Judges, traders, and auditors are left with a trust gap: **settlement authority is visible, but the evidence path is not.**
+## A look at the app
 
-## What Resolution Desk solves
+### Desktop
 
-Resolution Desk turns settlement into a **receipt you can open and re-run**.
+<table>
+  <tr><th>Landing page</th><th>Staged mismatch receipt</th></tr>
+  <tr>
+    <td><img src="docs/assets/desktop-landing.webp" alt="Desktop Settlement Comparator landing page with Verify a receipt and Open operator actions" width="560" /></td>
+    <td><img src="docs/assets/desktop-receipt.webp" alt="Desktop public receipt showing a labeled staged contradiction and a MISMATCH result" width="560" /></td>
+  </tr>
+</table>
 
-1. **Commit the rule first.** Before the market window opens, the operator anchors an immutable rule on-chain (market type, target program, slot window, cluster identity).
-2. **Derive a verdict from finalized Solana evidence.** After close, the verifier reads Loader-v3 program state and history and decides `YES`, `NO`, `PENDING`, `INVALID_RULE`, or `INCONCLUSIVE` — preserving uncertainty when coverage is incomplete.
-3. **Publish a tamper-evident receipt.** The receipt includes the full rule, rule hash, evidence checks, and a domain-separated SHA-256 digest (RFC 8785 canonical JSON).
-4. **Compare settlement honestly.** The authorized resolver still signs the outcome. The receipt shows `MATCH` or `MISMATCH` against the evidence verdict. Disagreement is a first-class, reproducible result — not a bug to paper over.
+### Mobile
 
-Visitors verify without a wallet. Operators keep signing authority. The gap between “what happened on chain” and “what the market settled” becomes public and checkable.
-
-## The gap it bridges
-
-| Today | With Resolution Desk |
-| --- | --- |
-| Rules arrive late or off-chain | Rule hash anchored **before** the opening slot |
-| Evidence is narrative | Verdict from **finalized** accounts and transactions |
-| Settlement is take-it-or-leave-it | Settlement compared to evidence (`MATCH` / `MISMATCH`) |
-| Re-checking needs insider tools | Wallet-free receipt anyone can recompute |
-| Incomplete history silently becomes “no” | Missing coverage stays **`INCONCLUSIVE`** |
-
-First market type: **`program_upgrade_in_window`** — did a specific already-deployed Loader-v3 program receive a successful upgrade after opening slot `S` and at or before cutoff `C`?
+<table>
+  <tr><th>Landing page</th><th>Staged mismatch receipt</th></tr>
+  <tr>
+    <td><img src="docs/assets/mobile-landing.webp" alt="Mobile landing page with stacked actions and a 3D evidence and settlement illustration" width="310" /></td>
+    <td><img src="docs/assets/mobile-receipt.webp" alt="Mobile public receipt showing an evidence verdict of YES and a staged resolver outcome of NO" width="310" /></td>
+  </tr>
+</table>
 
 ## How it works
 
-```mermaid
-flowchart LR
-  subgraph Commit["1. Pre-window"]
-    R[Rule JSON] --> H[Rule hash]
-    H --> M[Market PDA on Solana]
-  end
+![Four steps from rule to receipt. Commit the rule before opening, evaluate finalized evidence after cutoff, publish the receipt, and compare the verdict with recorded settlement.](docs/assets/receipt-flow.svg)
 
-  subgraph Evidence["2. After cutoff"]
-    RPC[Finalized RPC reads] --> V[Shared verifier]
-    M --> V
-    V --> D{Verdict}
-  end
+1. **Commit the rule before the window.** The operator anchors the canonical rule digest to a Market PDA. The rule binds the market, cluster genesis hash, resolver, target Program and ProgramData, slot window, and evidence policy. The verifier checks the finalized creation transaction and Market account.
+2. **Evaluate finalized evidence after cutoff.** The first market type is `program_upgrade_in_window`. It asks whether an already-deployed Loader-v3 program received a successful `Upgrade` after opening slot `S` and at or before cutoff `C` (`S < upgradeSlot <= C`). The verifier checks program state and transaction history and returns `YES`, `NO`, `PENDING`, `INVALID_RULE`, or `INCONCLUSIVE`. Incomplete coverage can leave the outcome inconclusive.
+3. **Publish a tamper-evident receipt.** The receipt core includes the full rule, rule hash, anchor, finalized evidence references, checks, and coverage gaps. RFC 8785 canonical JSON and domain-separated SHA-256 produce the digest. Republishing the same digest returns the existing receipt.
+4. **Compare the outcome.** The designated resolver signs a single settlement referencing the receipt digest. The wallet-free visitor can fetch finalized records, recompute the verdict in the browser, and see `MATCH`, `MISMATCH`, `PENDING`, or `UNVERIFIABLE`. The published receipt core stays available for comparison with later observations.
 
-  subgraph Publish["3. Receipt"]
-    D --> Rec[Receipt core + digest]
-    Rec --> Store[Published receipt]
-  end
+## Architecture
 
-  subgraph Compare["4. Settlement"]
-    Res[Resolver signs settle] --> S[On-chain outcome]
-    Store --> Cmp[Compare]
-    S --> Cmp
-    Cmp --> Out[MATCH / MISMATCH / PENDING]
-  end
-```
+![Architecture diagram showing a locally signing operator wallet, a wallet-free browser, the shared TypeScript verifier, Next.js route handlers, SQLite receipt storage, and finalized Solana accounts and transactions.](docs/assets/system-architecture.svg)
 
-Full component diagrams, trust boundaries, and evidence flow: **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**  
-Project intent for evaluators: **[docs/LETTER_OF_INTENT.md](./docs/LETTER_OF_INTENT.md)**
-
-<p align="center">
-  <img src="docs/assets/resolution-desk-architecture.jpg" alt="Resolution Desk architecture" width="100%" />
-</p>
-
-## Architecture (summary)
-
-```mermaid
-flowchart TB
-  subgraph Clients["Clients"]
-    Op[Operator wallet flow]
-    Vis[Wallet-free visitor]
-  end
-
-  subgraph Web["apps/web — Next.js"]
-    UI[Create / review / receipt UI]
-    API[Route handlers]
-    Facade[Bounded same-origin RPC facade]
-    DB[(SQLite receipt store)]
-  end
-
-  subgraph Verifier["packages/verifier"]
-    Sch[Zod schemas]
-    Hash[RFC 8785 + SHA-256]
-    Load[Loader-v3 decode]
-    Eval[Evidence decision table]
-  end
-
-  subgraph Chain["Solana"]
-    Prog[resolution_desk program]
-    PDA[Market PDA]
-    Tgt[Target Program / ProgramData]
-  end
-
-  Op --> UI
-  Vis --> UI
-  UI --> API
-  API --> DB
-  API --> Facade
-  UI --> Verifier
-  API --> Verifier
-  Facade --> Chain
-  Eval --> Load
-  Eval --> Sch
-  Hash --> Sch
-  Op --> Prog
-  Prog --> PDA
-  Eval -.-> Tgt
-```
-
-| Layer | Role |
+| Layer | Responsibility |
 | --- | --- |
-| **Verifier** | Pure TypeScript library: validate rules/receipts, hash digests, decode Loader-v3 accounts/instructions, evaluate evidence |
-| **Web app** | Operator workflow, public receipt page, receipt storage, server-side RPC keys |
-| **On-chain program** | Immutable rule commitment + single-use test-market settlement |
-| **RPC** | Finalized reads only for verdicts; archive path is bounded and failure-aware |
+| **Next.js app** | Builds unsigned transactions for the operator, serves public receipts, and provides bounded same-origin access to finalized Solana RPC records. Operators sign locally. RPC credentials stay on the server. |
+| **Shared TypeScript verifier** | Validates rule and receipt schemas with Zod, performs canonical hashing, decodes Loader-v3 accounts and instructions, and evaluates evidence in Node and the browser. |
+| **Anchor program** | Stores the immutable commitment and designated resolver in the Market PDA. It enforces settlement after cutoff and records the outcome, receipt digest, and settlement slot once. |
+| **Solana RPC** | Supplies finalized program state, Market state, and transaction history. A separate archive endpoint must match the expected genesis hash. Signature paging alone cannot prove absence. |
+| **SQLite** | Stores published receipt JSON by digest. Solana remains the source of truth for commitments and settlement. |
 
-## Local workflow
-
-The operator console builds the canonical rule and commits its digest on chain. Save the displayed rule JSON and finalized creation signature to resume after the cutoff. Evaluate the anchored market, publish the receipt, then use its digest when the resolver settles. The public receipt offers a wallet-free recheck that fetches finalized RPC records from the configured service and runs the verifier in the browser.
-
-## Demo honesty
-
-The product is designed so demos stay truthful:
-
-- **Genuine local path** — use the disposable validator smoke for create, evidence evaluation, receipt publication, settlement, and wallet-free recheck. The upgrade variant exercises an in-window upgrade and a later overwrite. The published receipt can still verify the earlier YES.
-- **Staged mismatch** — evidence says `YES`, resolver settles `NO`; UI shows `MISMATCH`
-- **Incomplete history** — missing archive range yields `INCONCLUSIVE`, not a fake `NO`
-
-Test markets record settlement only. No user funds, payouts, or dispute windows in the baseline.
+The [architecture notes](docs/ARCHITECTURE.md) cover component boundaries and evidence flow. The [specs](docs/SPECS.md) define schemas, RPC contracts, and verdict rules.
 
 ## Quick start
 
-Requires **WSL2 Ubuntu** for Solana/Anchor work (and preferred full-stack rehearsal).
+Use Node.js **24.23.0** and pnpm **12.26.0**. On Windows, use WSL2 Ubuntu for the Solana and Anchor tools.
 
 ```bash
-cd /home/kibi/web3projects/hackathons/solana-hacks/resolution-desk
-export NVM_DIR="$HOME/.nvm"
-. "$NVM_DIR/nvm.sh"
-nvm use 24.23.0
-
 pnpm install --frozen-lockfile --strict-peer-dependencies
 pnpm build
 pnpm start
 ```
 
-Open [http://127.0.0.1:3000/](http://127.0.0.1:3000/).
+Open [the landing page](http://127.0.0.1:3000/) or go straight to the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch). The built-in demo receipts work without RPC configuration.
+
+For manual operator use, copy `.env.example` to `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
+
+### Rehearse the full lifecycle
+
+With the pinned Solana and Anchor tools installed, run:
 
 ```bash
-pnpm test:unit      # verifier + web unit tests
-pnpm test:program   # Anchor build + LiteSVM lifecycle
+pnpm test:program
+pnpm build
 pnpm --filter @resolution-desk/web exec playwright install chromium
-pnpm test:e2e                  # offline demo and browser hash parity
-pnpm test:local-smoke          # unchanged target on a disposable validator
-pnpm test:local-upgrade-smoke  # in-window and post-cutoff upgrade rehearsal
+pnpm test:local-smoke
+pnpm test:local-upgrade-smoke
 ```
 
-For manual operation, copy `.env.example` to `apps/web/.env.local` and set the server RPC URL, cluster and genesis hash. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint, or set a public wallet RPC URL without credentials. Private RPC endpoints belong in `SOLANA_RPC_URL` and `SOLANA_ARCHIVE_RPC_URL`. A separate archive endpoint must report the same genesis hash.
+The first smoke verifies an unchanged target and a state-backed `NO`. The second verifies `YES` after a post-cutoff upgrade. For a manual run, save the canonical rule JSON and finalized creation signature from the operator console. Use them to evaluate after cutoff, then publish the receipt and settle against its digest.
 
-## Project layout
+### Regression checks
 
-```text
-apps/web/                 Operator + public receipt UI
-packages/verifier/        Shared schemas, hashing, evidence engine
-programs/resolution_desk/ Anchor rule commitment + settle
-tests/program-litesvm/    Program invariant tests
-docs/                     Specs, architecture, letter of intent, assets
+```bash
+pnpm lint
+pnpm typecheck
+pnpm test:unit
+pnpm test:integration
+pnpm test:e2e
 ```
 
-## Scope boundaries
+## Scope and evidence
 
-- One market type for the baseline: Loader-v3 `program_upgrade_in_window`
-- Controlled local/devnet programs for the full lifecycle
-- Mainnet is read-only replay unless a real pre-window rule already exists
-- No real-money trading, payouts, or public production deployment in v1
+- **Verified locally.** The [progress ledger](docs/PROGRESS.md) records validator signatures, receipt digests, and browser results. The offline integration suite replays a sanitized local Loader-v3 transaction.
+- **Deliberate demo scenarios.** The mismatch page uses staged data. The browser smoke also simulates a temporary RPC failure and withholds transaction bodies to exercise the inconclusive state.
+- **Open gates.** Authorized devnet rehearsal, a clean-checkout release candidate, and proof of historical absence after an overwrite remain open.
+- **Test markets only.** The baseline covers Loader-v3 upgrade windows and records settlement without custody, trading, payouts, or dispute windows. Historical mainnet examples are read-only replays. A pre-window commitment is only verifiable when one actually exists.
 
-## Further reading
+## Repository map
 
-- [docs/LETTER_OF_INTENT.md](./docs/LETTER_OF_INTENT.md) — intent for judges and evaluators
-- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — system, lifecycle, and trust boundaries
-- [docs/SPECS.md](./docs/SPECS.md) — schemas, verdicts, RPC contracts
-- [docs/DECISIONS.md](./docs/DECISIONS.md) — why key design choices were made
-- [docs/TESTING.md](./docs/TESTING.md) — exact commands and environment notes
-- [AGENTS.md](./AGENTS.md) — contributor / agent operating guide
+| Path | What’s inside |
+| --- | --- |
+| `apps/web/` | Operator console, public receipts, and API routes |
+| `packages/verifier/` | Rule and receipt schemas, hashing, chain decoders, and verdict logic |
+| `programs/resolution_desk/` | Anchor rule commitment and resolver settlement |
+| `tests/` and `fixtures/` | Program invariants, integration tests, and recorded transaction evidence |
+| `docs/` | [Project intent](docs/LETTER_OF_INTENT.md), [decisions](docs/DECISIONS.md), and [test commands](docs/TESTING.md) |

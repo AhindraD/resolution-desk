@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 387" role="img" aria-labelledby="title desc">
+<title id="title">From rule to receipt</title><desc id="desc">Four steps: commit the rule before opening, collect finalized evidence after cutoff, publish a tamper-evident receipt, and compare the verified verdict with the resolver's recorded settlement.</desc>
+<defs>
+  <linearGradient id="bg" x2="1" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#211018"/><stop offset=".48" stop-color="#0e0b13"/><stop offset="1" stop-color="#181333"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#ff9b4a"/><stop offset="1" stop-color="#a183fa"/></linearGradient>
+  <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#24202d"/><stop offset="1" stop-color="#15121e"/></linearGradient>
+  <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8Z" fill="#cfb6f5"/></marker>
+  <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#c3a7eb" opacity=".07"/></pattern>
+</defs>
+<rect x="1" y="1" width="1118" height="385" rx="16" fill="url(#bg)" stroke="#5b425b"/>
+<rect x="2" y="2" width="1116" height="383" rx="15" fill="url(#grid)"/>
+<g font-family="system-ui, sans-serif" fill="#fff2e5"><text x="35" y="60" fill="#fff2e5" font-size="36" font-weight="760">From rule to receipt</text><text x="36" y="95" fill="#d5c5d6" font-size="22" font-weight="500">A verdict that visitors can re-run from finalized Solana evidence.</text><path d="M36 296V154l12-12h224v154z" fill="url(#metal)" stroke="#574662" />
+<path d="M36 154l12-12h224" fill="none" stroke="#ffad68" stroke-width="2"/>
+<text x="54" y="182" fill="#fff2e5" font-size="25" font-weight="730">Commit</text>
+<text x="54" y="215" fill="#dbcedf" font-size="19" font-weight="500">Before opening S</text>
+<text x="54" y="241" fill="#dbcedf" font-size="19" font-weight="500">Rule JSON → digest</text>
+<text x="54" y="267" fill="#dbcedf" font-size="19" font-weight="500">Digest → Market PDA</text><path d="M306 296V154l12-12h224v154z" fill="url(#metal)" stroke="#574662" />
+<path d="M306 154l12-12h224" fill="none" stroke="#e9a184" stroke-width="2"/>
+<text x="324" y="182" fill="#fff2e5" font-size="25" font-weight="730">Evaluate</text>
+<text x="324" y="215" fill="#dbcedf" font-size="19" font-weight="500">After cutoff C</text>
+<text x="324" y="241" fill="#dbcedf" font-size="19" font-weight="500">Finalized accounts</text>
+<text x="324" y="267" fill="#dbcedf" font-size="19" font-weight="500">and upgrade history</text><path d="M576 296V154l12-12h224v154z" fill="url(#metal)" stroke="#574662" />
+<path d="M576 154l12-12h224" fill="none" stroke="#c595fa" stroke-width="2"/>
+<text x="594" y="182" fill="#fff2e5" font-size="25" font-weight="730">Publish</text>
+<text x="594" y="215" fill="#dbcedf" font-size="19" font-weight="500">Receipt core + digest</text>
+<text x="594" y="241" fill="#dbcedf" font-size="19" font-weight="500">Rule, checks, gaps</text>
+<text x="594" y="267" fill="#dbcedf" font-size="19" font-weight="500">and evidence refs</text><path d="M846 296V154l12-12h226v154z" fill="url(#metal)" stroke="#574662" />
+<path d="M846 154l12-12h226" fill="none" stroke="#82f5b4" stroke-width="2"/>
+<text x="864" y="182" fill="#fff2e5" font-size="25" font-weight="730">Compare</text>
+<text x="864" y="215" fill="#dbcedf" font-size="19" font-weight="500">Receipt verdict vs.</text>
+<text x="864" y="241" fill="#dbcedf" font-size="19" font-weight="500">resolver’s recorded</text>
+<text x="864" y="267" fill="#dbcedf" font-size="19" font-weight="500">on-chain outcome</text><path d="M277 219H300" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M547 219H570" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><path d="M817 219H840" marker-end="url(#arrow)" fill="none" stroke="#cfb6f5" stroke-width="2.2"/><text x="36" y="350" fill="#82f5b4" font-size="23" font-weight="720">MATCH</text><text x="170" y="350" fill="#ffad95" font-size="23" font-weight="720">MISMATCH</text><text x="344" y="350" fill="#ffc073" font-size="23" font-weight="720">PENDING</text><text x="486" y="350" fill="#dfcff5" font-size="23" font-weight="720">UNVERIFIABLE</text></g></svg>
