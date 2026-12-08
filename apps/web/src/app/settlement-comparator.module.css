@@ -103,8 +103,8 @@
 
 .sample {
   position: absolute;
-  right: 6%;
-  top: 51%;
+  left: 7%;
+  top: 43%;
   display: grid;
   justify-items: start;
   gap: 0.3rem;
@@ -202,7 +202,7 @@
   .visual {
     position: absolute;
     z-index: -1;
-    inset: 0 -4.5% 0 25%;
+    inset: 0 calc(-1 * clamp(1.25rem, 4vw, 4rem)) 0 25%;
     margin: 0;
     aspect-ratio: auto;
   }
@@ -223,7 +223,8 @@
   .sample {
     z-index: 1;
     right: 9%;
-    top: 58%;
+    left: auto;
+    top: 50%;
   }
 }
 

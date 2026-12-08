@@ -123,3 +123,7 @@ The first smoke uses a genesis-loaded, already-deployed target. The upgrade vari
 The recorded integration fixture at `fixtures/local-loader-v3-upgrade.json` is a minimized finalized transaction from the local Agave 4.1.2 rehearsal. It decodes the actual wire format and checks the target pair. The second integration test checks simultaneous publication and persists the first result across database connections. Run both with `pnpm test:integration` after building the verifier.
 
 To exercise browser signing with a local test wallet, build with `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and run `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` on the default RPC port. The injected wallet signs via the disposable test key in the Playwright process. Chromium receives signatures and the public key.
+
+### Settlement Comparator landing page
+
+Build the production app and run `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e landing.spec.ts` to check the landing page at 390 and 1440 px. Chromium verifies the hero image loads, the layout stays within the viewport, keyboard users can reach the workflow, and the demo receipt links open the intended routes. The screenshots are saved under the corresponding Playwright test-results directories.

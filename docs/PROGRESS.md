@@ -245,10 +245,14 @@
 
 ### CP-05 · Settlement Comparator landing page
 
-- Status: `IN_PROGRESS`.
+- Status: `VERIFIED` for the landing-page slice.
 - Baseline: `f5a28b4` plus existing uncommitted CP-05 work.
 - Requirements: RD-03, RD-05.
-- Acceptance: Implement the approved Settlement Comparator mockup in responsive HTML, preserve wallet-free access and operator navigation, label the illustrated match as a demo, and update the README cover and icon.
+- Implemented the approved Settlement Comparator at `/` with responsive HTML, keyboard-accessible navigation to the receipt and workflow, and a labeled demo verdict. Added matching README cover and app icon.
+- Changed files: `apps/web/src/app/page.tsx`, `settlement-comparator.module.css`, `settlement-comparator.webp`, `icon.png`, `globals.css`, shared `AppShell.tsx`, `apps/web/e2e/landing.spec.ts`, README and living docs. README cover is `docs/assets/settlement-comparator-cover.webp`.
+- Checks: `pnpm lint`, `pnpm typecheck`, `pnpm build`, and `git diff --check` PASS. `pnpm test:unit` PASS (70 tests), `pnpm test:integration` PASS (2 tests).
+- Browser: `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e` PASS (6 tests, 2 live tests gated). Landing checks at 390 and 1440 px cover hero loading, keyboard workflow navigation, receipt destinations and browser errors. Screenshots are under `apps/web/test-results/landing-Settlement-Comparator-landing-page-at-*`.
+- Program and live network checks: NOT APPLICABLE to this visual slice.
 
 ## Next action
 
