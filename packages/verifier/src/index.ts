@@ -116,3 +116,10 @@ export {
   scanTransactionForUpgrades,
   type ScannedUpgrade,
 } from "./evidence/scan_transaction.js";
+export {
+  DEFAULT_COLLECT_CONFIG,
+  collectAndEvaluateProgramUpgrade,
+  type CollectAndEvaluateInput,
+  type CollectAndEvaluateResult,
+  type CollectConfig,
+} from "./evidence/collect.js";
