@@ -243,6 +243,12 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Judging partner credits
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `b0a372c`. Requirement: RD-05.
+- Replaced sponsor cards with the main-track judging partners listed by the event: World, Phoenix, Solflare, and Phantom. Kept the builder resources.
+- PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), `pnpm test:integration` (2 tests), `CI=1 RD_PLAYWRIGHT_PORT=3128 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (2 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3128 pnpm test:e2e` (6 passed, 2 live tests gated). Chromium verified all four partner links at 390 and 1440 px.
+
 ### CP-05 · Scroll narrative and hackathon credits
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `4c7548b`. Requirement: RD-05.

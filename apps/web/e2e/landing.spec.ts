@@ -84,10 +84,12 @@ for (const width of [390, 1440]) {
     expect(await tableFrame.evaluate((frame) => frame.scrollWidth)).toBeLessThanOrEqual(
       await tableFrame.evaluate((frame) => frame.clientWidth),
     );
-    const sponsors = page.getByRole("region", { name: "Hackathon sponsors" });
-    await expect(sponsors.getByRole("link", { name: /Spark/ })).toHaveAttribute("href", "https://justspark.fun/");
-    await expect(sponsors.getByRole("link", { name: /OrbitFlare docs/ })).toBeVisible();
-    await expect(sponsors.getByRole("link", { name: "Solana Playground" })).toBeVisible();
+    const partners = page.getByRole("region", { name: "Hackathon judging partners" });
+    await expect(partners.getByRole("link", { name: "World" })).toHaveAttribute("href", "https://world.xyz/");
+    await expect(partners.getByRole("link", { name: "Phoenix" })).toHaveAttribute("href", "https://phoenix.trade/");
+    await expect(partners.getByRole("link", { name: "Solflare" })).toHaveAttribute("href", "https://solflare.com/");
+    await expect(partners.getByRole("link", { name: "Phantom" })).toHaveAttribute("href", "https://phantom.com/");
+    await expect(partners.getByRole("link", { name: "Solana Playground" })).toBeVisible();
     const footer = page.getByRole("navigation", { name: "Footer" });
     await expect(footer.getByRole("link", { name: "Testing guide" })).toHaveAttribute("href", /docs\/TESTING\.md$/);
     await expect(footer.getByRole("link", { name: "Solana" })).toBeVisible();

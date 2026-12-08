@@ -46,10 +46,11 @@ const matrix = [
 const repository = "https://github.com/AhindraD/resolution-desk";
 
 const hackathon = "https://hackathons.solana.com/hackathons/perps-and-prediction-markets";
-const sponsors = [
-  ["Spark", "PREDICT pm-AMM bounty", "https://justspark.fun/"],
-  ["OrbitFlare", "Participant RPC", "https://orbitflare.com/"],
-  ["Helius", "Participant RPC", "https://www.helius.dev/"],
+const judgingPartners = [
+  ["World", "https://world.xyz/"],
+  ["Phoenix", "https://phoenix.trade/"],
+  ["Solflare", "https://solflare.com/"],
+  ["Phantom", "https://phantom.com/"],
 ] as const;
 
 const resources = [
@@ -143,12 +144,12 @@ export function LandingStory() {
 
       <section className={styles.section} aria-labelledby="credits-title">
         <div className={styles.intro}>
-          <h2 id="credits-title">Hackathon sponsors</h2>
-          <p>From the Solana Perps and Prediction Markets hackathon.</p>
+          <h2 id="credits-title">Hackathon judging partners</h2>
+          <p>Main-track judging partners for the Solana Perps and Prediction Markets hackathon.</p>
         </div>
-        <div className={styles.sponsors}>
-          {sponsors.map(([name, role, href]) => (
-            <a key={name} href={href}><strong>{name}</strong><span>{role}</span><span aria-hidden="true">↗</span></a>
+        <div className={styles.partners}>
+          {judgingPartners.map(([name, href]) => (
+            <a key={name} href={href}><strong>{name}</strong><span aria-hidden="true">↗</span></a>
           ))}
         </div>
         <div className={styles.resources}>

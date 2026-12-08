@@ -171,7 +171,7 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
 - Draw the metal faces and contact lighting in Canvas 2D. A one-axis spring and damped bounce fit the parallel plates. Short simulation substeps make contact consistent, and impact speed drives the spark trails and vapor. Use the original artwork when the canvas is unavailable.
-- Keep the chapter layout stable and use chapter positions to blend the pinned diagram. All descriptions stay readable, and reduced motion uses discrete diagram changes. Animate plate fragments and the brand mark on view timelines where supported. Use the event listing to attribute sponsors and resources at the hackathon level.
+- Keep the chapter layout stable and use chapter positions to blend the pinned diagram. All descriptions stay readable, and reduced motion uses discrete diagram changes. Animate plate fragments and the brand mark on view timelines where supported. Use the event listing to attribute judging partners and resources at the hackathon level.
 
 ## DEC-021 · Lead with the receipt disagreement
 
