@@ -11,6 +11,7 @@ type StatusChipProps = {
     | "pass"
     | "fail"
     | "unknown"
+    | "not_applicable"
     | "invalid_rule"
     | "warn";
 };
