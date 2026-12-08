@@ -170,6 +170,7 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - Selected the Settlement Comparator concept for the public landing page. The two engraved graphite plates show the relationship between evidence and settlement. An amber seam, violet reflections, and a mint demo result establish the visual hierarchy.
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
+- Animate the existing artwork with CSS perspective, a scanner pass, and a brief match pulse. A one-shot sequence keeps the page readable while showing the evidence comparison in motion. CSS media queries preserve the same content for visitors who prefer reduced motion.
 
 ## DEC-021 · Lead with the receipt disagreement
 

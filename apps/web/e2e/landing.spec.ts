@@ -8,12 +8,20 @@ for (const width of [390, 1440]) {
     page.on("console", (message) => {
       if (message.type() === "error") errors.push(message.text());
     });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "Check what settled." })).toBeVisible();
     const art = page.getByRole("img", { name: /graphite plates engraved/ });
     await expect(art).toBeVisible();
     await expect.poll(() => art.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-    await expect(page.getByText("Demo comparison")).toBeVisible();
+    const comparison = page.getByText("Demo comparison").locator("..");
+    await expect(comparison).toBeVisible();
+    await expect(comparison).toHaveCSS("animation-name", /confirm-match/);
+    await page.screenshot({ path: info.outputPath("landing-motion.png"), fullPage: true });
+
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(comparison).toHaveCSS("animation-name", "none");
+    await expect(comparison.getByText("MATCH", { exact: false })).toBeVisible();
     await expect(page.getByRole("link", { name: "Open operator" })).toHaveAttribute("href", "/operator");
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath("landing.png"), fullPage: true });

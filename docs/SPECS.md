@@ -174,6 +174,8 @@ The wallet-free receipt recheck requests bounded RPC observations for the same r
 
 The landing hero introduces wallet-free settlement verification with the headline “Check what settled.” The amber and violet lighting illuminates two graphite plates labeled Evidence and Settlement. The mint match indicator is captioned “Demo comparison.” The primary action opens the wallet-free example receipt, the secondary action jumps to the verification workflow, and a separate link opens the labeled staged mismatch. Operators can reach the console from the header. The README uses a dedicated Settlement Comparator cover and the same comparator mark as the app.
 
+On page entry, the comparator artwork settles into place in perspective, an amber scan crosses the plates, and the visible demo MATCH indicator pulses mint. The sequence runs once and uses static content when reduced motion is enabled. The result is a labeled example.
+
 ### Judge-facing README
 
 The README opens with the labeled disagreement between demo evidence YES and resolver NO, then links to the matching receipt and the disposable-validator rehearsal. It embeds the Settlement Comparator cover and mark, the four-step receipt flow and system architecture as SVG images, and four actual Chromium captures: the landing page and staged mismatch receipt at desktop (1440 × 900) and mobile (390 × 920). Accompanying text describes both diagrams and covers the exclusive opening boundary, finalized evidence, canonical receipt hashing, and settlement authority. The quick start, test commands, and limits distinguish demo, recorded, local-validator, and pending devnet evidence.

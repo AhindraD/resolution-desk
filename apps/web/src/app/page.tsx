@@ -16,7 +16,7 @@ export default function HomePage() {
       <div className={styles.wrap}>
         <section className={styles.hero} aria-labelledby="landing-title">
           <div className={styles.copy}>
-            <h1 id="landing-title">Check what<br />settled.</h1>
+            <h1 id="landing-title">Check what<br /><span>settled.</span></h1>
             <p>Check finalized Solana evidence against on-chain settlement.</p>
             <div className={styles.actions}>
               <Link href="/r/demo" className={styles.primary}>
@@ -29,13 +29,18 @@ export default function HomePage() {
           </div>
 
           <figure className={styles.visual}>
-            <Image
-              src={artwork}
-              alt="Two graphite plates engraved Evidence and Settlement meet at an amber seam."
-              preload
-              sizes="(min-width: 960px) 72vw, 100vw"
-              className={styles.artwork}
-            />
+            <div className={styles.stage}>
+              <Image
+                src={artwork}
+                alt="Two graphite plates engraved Evidence and Settlement meet at an amber seam."
+                preload
+                sizes="(min-width: 960px) 72vw, 100vw"
+                className={styles.artwork}
+              />
+              <div className={styles.scanField} aria-hidden="true">
+                <span />
+              </div>
+            </div>
             <figcaption className={styles.sample}>
               <span>Demo comparison</span>
               <strong>MATCH <span aria-hidden="true">✓</span></strong>
