@@ -7,7 +7,7 @@
 | CP-00 · Baseline | `VERIFIED` |
 | CP-01 · Reproducible skeleton | `VERIFIED` |
 | CP-02 · Rule and receipt library | `VERIFIED` |
-| CP-03 · Evidence evaluator | `NOT_STARTED` |
+| CP-03 · Evidence evaluator | `IN_PROGRESS` |
 | CP-04 · Local settlement | `NOT_STARTED` |
 | CP-05 · End-to-end workflow | `NOT_STARTED` |
 | CP-06 · Devnet rehearsal | `NOT_STARTED` |

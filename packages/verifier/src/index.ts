@@ -52,3 +52,18 @@ export {
   u64StringSchema,
 } from "./schemas/primitives.js";
 export { describeWindowPolicy, isQualifyingUpgradeSlot } from "./window.js";
+export {
+  BPF_LOADER_UPGRADEABLE_PROGRAM_ID,
+  LoaderV3ParseError,
+  UPGRADEABLE_STATE,
+  encodeProgramAccount,
+  encodeProgramDataAccount,
+  isLoaderV3Owner,
+  linkProgramToProgramData,
+  parseProgramAccount,
+  parseProgramDataAccount,
+  type LinkedLoaderV3Target,
+  type LoaderV3ParseErrorCode,
+  type ParsedProgramAccount,
+  type ParsedProgramDataAccount,
+} from "./loader/v3.js";
