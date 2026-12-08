@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="docs/assets/resolution-desk-banner.jpg" alt="Resolution Desk — Independently checkable prediction-market outcomes" width="100%" />
+  <img src="docs/assets/resolution-desk-logo.jpg" alt="Resolution Desk logo" width="120" />
+</p>
+
+<p align="center">
+  <img src="docs/assets/resolution-desk-banner.jpg" alt="Resolution Desk — Independently checkable prediction-market outcomes on Solana" width="100%" />
 </p>
 
 # Resolution Desk
@@ -70,7 +74,14 @@ flowchart LR
   end
 ```
 
-### Architecture
+Full component diagrams, trust boundaries, and evidence flow: **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**  
+Project intent for evaluators: **[docs/LETTER_OF_INTENT.md](./docs/LETTER_OF_INTENT.md)**
+
+<p align="center">
+  <img src="docs/assets/resolution-desk-architecture.jpg" alt="Resolution Desk architecture" width="100%" />
+</p>
+
+## Architecture (summary)
 
 ```mermaid
 flowchart TB
@@ -164,7 +175,7 @@ apps/web/                 Operator + public receipt UI
 packages/verifier/        Shared schemas, hashing, evidence engine
 programs/resolution_desk/ Anchor rule commitment + settle
 tests/program-litesvm/    Program invariant tests
-docs/                     Specs, decisions, testing notes
+docs/                     Specs, architecture, letter of intent, assets
 ```
 
 ## Scope boundaries
@@ -176,6 +187,8 @@ docs/                     Specs, decisions, testing notes
 
 ## Further reading
 
+- [docs/LETTER_OF_INTENT.md](./docs/LETTER_OF_INTENT.md) — intent for judges and evaluators
+- [docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md) — system, lifecycle, and trust boundaries
 - [docs/SPECS.md](./docs/SPECS.md) — schemas, verdicts, RPC contracts
 - [docs/DECISIONS.md](./docs/DECISIONS.md) — why key design choices were made
 - [docs/TESTING.md](./docs/TESTING.md) — exact commands and environment notes
