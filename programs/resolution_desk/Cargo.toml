@@ -1,0 +1,26 @@
+[package]
+name = "resolution_desk"
+version = "0.1.0"
+description = "Resolution Desk immutable market rule commitment and test settlement"
+edition = "2021"
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "resolution_desk"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+idl-build = ["anchor-lang/idl-build"]
+anchor-debug = []
+custom-heap = []
+custom-panic = []
+
+[dependencies]
+anchor-lang = "=1.2.2"
+
+[dev-dependencies]
+litesvm = "=0.18.3"

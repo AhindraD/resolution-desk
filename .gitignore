@@ -18,6 +18,10 @@ test-results/
 target/
 .anchor/
 test-ledger/
+**/*.so
+programs/**/target/
+# Keep generated program keypair local; address is recorded in Anchor.toml.
+programs/**/target/deploy/*-keypair.json
 *.tsbuildinfo
 .vscode/
 .idea/
