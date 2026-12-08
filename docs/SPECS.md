@@ -142,7 +142,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 | --- | --- | --- |
 | `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-03: Loader-v3 decode, RPC parse, decision table, collector |
 | `programs/resolution_desk/` | Rule commitment and test-market settlement | CP-04: create_market/settle + LiteSVM tests |
-| `apps/web/` | Operator flow, `/r/[id]`, RPC facade, SQLite receipt store | CP-05 in progress: dark desk UI, publish API, demo/public receipts |
+| `apps/web/` | Operator flow, `/r/[id]`, RPC facade, PostgreSQL receipt store | CP-05 in progress: dark desk UI, publish API, demo/public receipts |
 | `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | Directories reserved |
 | `tests/` | Unit, integration, program, browser, opt-in live smoke | Unit tests live beside packages; integration stub ready |
 
@@ -177,3 +177,9 @@ The landing hero introduces wallet-free settlement verification with the headlin
 ### Judge-facing README
 
 The README opens with the labeled disagreement between demo evidence YES and resolver NO, then links to the matching receipt and the disposable-validator rehearsal. It embeds the Settlement Comparator cover and mark, the four-step receipt flow and system architecture as SVG images, and four actual Chromium captures: the landing page and staged mismatch receipt at desktop (1440 × 900) and mobile (390 × 920). Accompanying text describes both diagrams and covers the exclusive opening boundary, finalized evidence, canonical receipt hashing, and settlement authority. The quick start, test commands, and limits distinguish demo, recorded, local-validator, and pending devnet evidence.
+
+### PostgreSQL receipt storage
+
+The receipt API persists envelopes through Drizzle ORM into PostgreSQL. The digest is the primary key, with a lowercase SHA-256 format check and a database check that the JSONB envelope digest agrees with the row key. The application validates both the receipt and rule digests. Concurrent duplicate inserts preserve the first envelope and timestamp. Public demo aliases resolve static fixtures. Receipt storage failures are surfaced separately from missing digests and RPC verification failures.
+
+Runtime access uses a role granted SELECT and INSERT on the receipt table. Schema migrations use separate credentials. Legacy SQLite files can be imported read-only through a transaction that preserves timestamps and validates receipts before inserting them.

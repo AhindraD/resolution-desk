@@ -51,7 +51,7 @@ Both pages use labeled demo data. The [local validator rehearsal](#rehearse-the-
 
 ## Architecture
 
-![Architecture diagram showing a locally signing operator wallet, a wallet-free browser, the shared TypeScript verifier, Next.js route handlers, SQLite receipt storage, and finalized Solana accounts and transactions.](docs/assets/system-architecture.svg)
+![Architecture diagram showing a locally signing operator wallet, a wallet-free browser, the shared TypeScript verifier, Next.js route handlers, PostgreSQL receipt storage, and finalized Solana accounts and transactions.](docs/assets/system-architecture.svg)
 
 | Layer | Responsibility |
 | --- | --- |
@@ -59,7 +59,7 @@ Both pages use labeled demo data. The [local validator rehearsal](#rehearse-the-
 | **Shared TypeScript verifier** | Validates rule and receipt schemas with Zod, performs canonical hashing, decodes Loader-v3 accounts and instructions, and evaluates evidence in Node and the browser. |
 | **Anchor program** | Stores the immutable commitment and designated resolver in the Market PDA. It enforces settlement after cutoff and records the outcome, receipt digest, and settlement slot once. |
 | **Solana RPC** | Supplies finalized program state, Market state, and transaction history. A separate archive endpoint must match the expected genesis hash. Signature paging alone cannot prove absence. |
-| **SQLite** | Stores published receipt JSON by digest. Solana remains the source of truth for commitments and settlement. |
+| **PostgreSQL + Drizzle** | Stores published receipt JSON by digest. Solana remains the source of truth for commitments and settlement. |
 
 The [architecture notes](docs/ARCHITECTURE.md) cover component boundaries and evidence flow. The [specs](docs/SPECS.md) define schemas, RPC contracts, and verdict rules.
 
@@ -76,6 +76,15 @@ pnpm start
 Keep the full pnpm workspace available when building. Both the root build and `pnpm --dir apps/web run build` compile the verifier workspace package before Next.js.
 
 Open [the landing page](http://127.0.0.1:3000/) or go straight to the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch). The built-in demo receipts work without RPC configuration.
+
+Demo links work without a database. To publish and look up live receipts, migrate a PostgreSQL database with `DATABASE_MIGRATION_URL` set in the migration process, then start the app with `DATABASE_URL` set to a least-privilege runtime connection. Both URLs stay server-side.
+
+```bash
+pnpm db:migrate
+pnpm db:import-sqlite /absolute/path/to/receipts.sqlite # only when transferring an existing store
+```
+
+The importer opens the old file read-only, preserves receipt digests and publication timestamps, and skips digests already present. See the [database setup](docs/TESTING.md#postgresql-receipt-storage) for exact role grants and the disposable local workflow.
 
 For manual operator use, copy `.env.example` to `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
 

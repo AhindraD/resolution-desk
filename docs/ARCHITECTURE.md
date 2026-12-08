@@ -48,7 +48,7 @@ flowchart TB
     UI[Operator + public receipt UI]
     API[Route handlers]
     Facade[Same-origin RPC facade]
-    DB[(SQLite receipts)]
+    DB[(PostgreSQL receipts)]
   end
 
   subgraph packages_verifier["packages/verifier"]
@@ -108,13 +108,13 @@ Signature paging discovers candidates. It does **not** alone prove a historical 
 | Artifact | Location of truth | Notes |
 | --- | --- | --- |
 | Rule | Published with receipt; hash on Market PDA | Canonical JSON before hashing |
-| Receipt core | SQLite by digest + public JSON | Settlement observation excluded from core hash |
+| Receipt core | PostgreSQL JSONB by digest + public JSON | Settlement observation excluded from core hash |
 | Settlement | Market PDA | Single-use; may intentionally mismatch evidence |
 | Evidence references | Inside receipt checks | Signatures/slots retained even if later upgrades overwrite state |
 
 ## Deployment shape (baseline)
 
-- One Node runtime (Next.js) and one persistent volume for SQLite receipts
+- One Node runtime (Next.js) and a PostgreSQL instance for receipt storage
 - No required Redis, worker queue, hosted DB service, or vendor gRPC/WebSocket dependency for v1
 - Devnet writes are opt-in and use disposable signers outside the repo
 

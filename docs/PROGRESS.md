@@ -277,6 +277,19 @@
 - Changed files: root and web `package.json`, README, testing notes, and this ledger.
 - Verification: In `test-output/clean-build.dA20kF`, a clean `pnpm install --frozen-lockfile --strict-peer-dependencies --offline` passed. The original `pnpm --dir apps/web run build` failed with exit 1 and 11 Turbopack errors for `@resolution-desk/verifier`. With the new scripts, `pnpm --dir apps/web run build` and `pnpm run build` both exited 0. `CI=1 RD_PLAYWRIGHT_PORT=3116 pnpm test:e2e` passed 6 tests with 2 validator cases gated.
 
+### CP-05 · PostgreSQL receipt store
+
+- Status: `VERIFIED` for the PostgreSQL storage slice. Baseline: `0fbfc9d`. Implementation commit: `ab21631`.
+- Requirements: RD-03, RD-05, RD-06.
+- Acceptance: Keep digest-based publication and lookup, run migrations separately, exercise database constraints and least-privilege credentials on PostgreSQL, and preserve existing SQLite receipts through a transactional import.
+- Changed files: web receipt store, database schema and migration, receipt routes, migration and import commands, test wrappers and coverage, environment template, README, and living docs.
+- PASS: `pnpm install --frozen-lockfile --strict-peer-dependencies` and `pnpm db:generate` (migration generated, then no schema drift). PostgreSQL 18.7, Drizzle ORM 0.45.4, Drizzle Kit 0.31.11, postgres.js 3.4.10.
+- PASS: `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70), `pnpm test:integration` (2), `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm run build`, and `CI=1 RD_PLAYWRIGHT_PORT=3117 pnpm test:e2e` (6 passed, 2 gated). Integration verified rollback, concurrent idempotent publication, digest constraints, and runtime UPDATE/DELETE denials.
+- PASS: the `pnpm db:import-sqlite` CLI imported one fixture row and skipped it on retry. Browser-independent probes confirmed the static demo works without PostgreSQL and the receipt index reports an explicit 503 without a configured database.
+- PASS: `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` (2 Chromium tests). The scripted NO receipt was `a40e4d1bacec93405540190f9d5c15754825c84e14e2e6a8c57ae8e5b45da2db`. The browser also observed PENDING and the intentionally signed MISMATCH. Artifacts: `test-output/local-market.mTxXL8`.
+- PASS: `RD_UPGRADE_SO=$PWD/test-output/sbpf-v3/resolution_desk.so pnpm test:local-upgrade-smoke`. The in-window upgrade remained verifiable after the late upgrade. Chromium verified the receipt and exercised incomplete history. Published receipt `bd8f142759bb0080522003a5095cb367d38eba7b7f24ead3b3dda5ab1f54cae1`. Artifacts: `test-output/local-market.iXE8bm`.
+- Deployment cutover: NOT RUN. No non-test PostgreSQL target was provided. DEC-022 supersedes the original SQLite runtime baseline.
+
 ## Next action
 
 Exercise the receipt-digest-mismatch browser case and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.

@@ -135,3 +135,17 @@ The opt-in operator test publishes a receipt with an evidence verdict of NO for 
 ### Clean web build entry points
 
 From a clean checkout with Node 24.23.0 and pnpm 12.26.0, run `pnpm install --frozen-lockfile --strict-peer-dependencies` at the workspace root. Test `pnpm --dir apps/web run build` before `pnpm run build` so a previously compiled verifier cannot mask a dependency ordering error. The web build compiles the verifier workspace package before starting Next.js. Keep the workspace root and `packages/verifier` in the build checkout.
+
+## PostgreSQL receipt storage
+
+Set `DATABASE_MIGRATION_URL` in the shell to the schema owner connection and run `pnpm db:migrate`. On the migrated database, grant the pre-created runtime login only the required rights. For example, with runtime login `receipt_writer` and database `resolution_desk`:
+
+```sql
+GRANT CONNECT ON DATABASE resolution_desk TO receipt_writer;
+GRANT USAGE ON SCHEMA public TO receipt_writer;
+GRANT SELECT, INSERT ON TABLE public.receipts TO receipt_writer;
+```
+
+Use a separate non-owner runtime login. Start the app with the runtime URL in `DATABASE_URL`. For a temporary local app, run `pnpm build` and then `bash scripts/with-test-postgres.sh pnpm start`. Docker is required for the disposable PostgreSQL wrapper used by `pnpm test:integration`, `pnpm test:e2e`, and the local validator smokes. The wrapper binds to loopback on a free port and removes its database container when the test exits.
+
+To move an existing file, set `DATABASE_URL` to the migrated database and run `pnpm db:import-sqlite /absolute/path/to/receipts.sqlite`. The command reads the original file in read-only mode. A bad row rolls back the import, and repeated imports skip existing digests. Verify a known receipt URL before switching traffic.

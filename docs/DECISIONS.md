@@ -176,3 +176,10 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - The README opens with the staged YES/NO contradiction because it demonstrates what a judge can verify from a public receipt. The matching example and real local rehearsal follow with their evidence sources identified.
 - The Settlement Comparator cover and mark carry through to the workflow and architecture diagrams. Chose text-based SVG images for legible rendering and descriptive alternatives in the README. The four screenshots show the actual landing and staged receipt routes at desktop and mobile widths.
 - The walkthrough leads into the rule and receipt contracts, component responsibilities, setup, and evidence limits. Chromium captures, image rendering, and repository-relative links were checked.
+
+## DEC-022 · Move receipt storage to PostgreSQL and Drizzle
+
+- PostgreSQL replaces the local SQLite file for runtime storage. Multiple app processes can share one durable receipt store. Drizzle provides typed, parameterized queries and checked-in migrations.
+- Keep publication idempotent by digest and use an insert-only runtime role with public reads through the app. Use separate migration credentials and keep both URLs server-side. Solana retains the commitment and settlement records.
+- A read-only legacy import preserves existing receipt URLs. The migration applies only to receipt persistence. Demo fixtures continue to open without PostgreSQL.
+- Integration and browser checks provision disposable PostgreSQL 18.7 with restricted runtime privileges. The migration was generated with Drizzle Kit 0.31.11, using Drizzle ORM 0.45.4 and postgres.js 3.4.10.
