@@ -256,9 +256,9 @@
 
 ### CP-05 · Judge-facing README
 
-- Status: `VERIFIED` for the README slice. Baseline: `f5a28b4` plus uncommitted Settlement Comparator work.
+- Status: `VERIFIED` for the README slice. The README and presentation assets are present in `f84e97f`.
 - Requirements: RD-03, RD-05. README leads with the staged contradiction, highlights actual desktop and mobile UI, and retains protocol, architecture, and local rehearsal details.
-- Changed files: `README.md`, `docs/assets/{receipt-flow,system-architecture}.svg`, and four desktop/mobile landing and receipt WebP screenshots.
+- Changed files: `README.md`, `docs/assets/{receipt-flow,system-architecture}.svg`, and four desktop/mobile landing and receipt WebP screenshots. The visual deliverables and evidence labels are also recorded in `docs/SPECS.md` and DEC-021 in `docs/DECISIONS.md`.
 - Verification: Captured the built app in Chromium on local port 3114 at 1440 × 900 and 390 × 920. Both routes loaded at both sizes with no browser console errors. `git diff --check` passed. README section anchors and repository file links resolved, and the SVG and WebP assets decoded and rendered. App and chain regressions are NOT APPLICABLE to this documentation slice.
 
 ## Next action

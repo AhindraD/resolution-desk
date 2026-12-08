@@ -170,3 +170,9 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - Selected the Settlement Comparator concept for the public landing page. The two engraved graphite plates show the relationship between evidence and settlement. An amber seam, violet reflections, and a mint demo result establish the visual hierarchy.
 - The responsive page renders the headline, actions, and workflow in HTML over dedicated 3D artwork. The artwork, README cover, and comparator mark share the same visual identity.
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
+
+## DEC-021 · Lead with the receipt disagreement
+
+- The README opens with the staged YES/NO contradiction because it demonstrates what a judge can verify from a public receipt. The matching example and real local rehearsal follow with their evidence sources identified.
+- The Settlement Comparator cover and mark carry through to the workflow and architecture diagrams. Chose text-based SVG images for legible rendering and descriptive alternatives in the README. The four screenshots show the actual landing and staged receipt routes at desktop and mobile widths.
+- The walkthrough leads into the rule and receipt contracts, component responsibilities, setup, and evidence limits. Chromium captures, image rendering, and repository-relative links were checked.
