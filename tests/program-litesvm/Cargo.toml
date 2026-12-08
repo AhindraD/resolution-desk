@@ -1,0 +1,23 @@
+[package]
+name = "resolution_desk_litesvm"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace]
+
+[dev-dependencies]
+litesvm = "=0.18.3"
+sha2 = "0.10.9"
+solana-account = "4"
+solana-address = "2"
+solana-clock = "4"
+solana-instruction = "4"
+solana-keypair = "3"
+solana-loader-v3-interface = { version = "8", features = ["wincode"] }
+solana-message = "4"
+solana-native-token = "3"
+solana-sdk-ids = "3"
+solana-signer = "3"
+solana-transaction = { version = "4", features = ["verify"] }
+wincode = "0.6"

@@ -20,6 +20,7 @@ target/
 test-ledger/
 **/*.so
 programs/**/target/
+tests/program-litesvm/target/
 # Keep generated program keypair local; address is recorded in Anchor.toml.
 programs/**/target/deploy/*-keypair.json
 *.tsbuildinfo

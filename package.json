@@ -13,6 +13,7 @@
     "test:unit": "vitest run",
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "pnpm --filter @resolution-desk/web test:e2e",
+    "test:program": "bash scripts/test-program.sh",
     "build": "pnpm --filter @resolution-desk/verifier build && pnpm --filter @resolution-desk/web build",
     "dev": "pnpm --filter @resolution-desk/web dev",
     "start": "pnpm --filter @resolution-desk/web start"
