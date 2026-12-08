@@ -159,3 +159,31 @@ Use the local validator for browser and PostgreSQL checks. The devnet rehearsal 
 Run `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` from a shell with the intended devnet RPC settings. With both RPC URLs unset, the script uses the public devnet endpoint. It compares primary and archive genesis hashes against the public cluster, reads a finalized slot and the configured Resolution Desk program account, and probes a block about one million slots behind the finalized tip. The preflight exits nonzero when the market program is missing even if the archive sample succeeds. One successful historical transaction is evidence of retrieval for that sample. Complete window coverage remains a separate requirement for historical NO.
 
 For the signed run, use an owner-authorized, funded devnet signer and explicit deployment keypair references. Verify their public identities and devnet balances before building transactions. Deploy the Resolution Desk program at the ID in `Anchor.toml` and deploy a separate Loader-v3 target under the designated test upgrade authority. Check both finalized accounts, capture the target ProgramData address, and rerun preflight. Anchor before S, finalize an upgrade in (S,C], wait for cutoff, finalize a second upgrade, then publish and settle against the receipt digest. Record the cluster identity, slot bounds, all four finalized signatures, and the wallet-free browser recheck. Keep release-candidate and mainnet evidence separate from this devnet run.
+
+### Fund and deploy the devnet rehearsal programs
+
+Use a dedicated devnet-only payer and upgrade authority. Keep its keypair outside the repository. Fund only its public address with test SOL. The Solana Foundation web faucet is at <https://faucet.solana.com/>. The public RPC faucet can reject CLI airdrops.
+
+The verified deployment artifact is the `--arch v3` build at `test-output/sbpf-v3/resolution_desk.so`. For this rehearsal use the same build for both distinct program IDs. Verify the deployer balance, cluster genesis, each program’s undeployed status, and the public IDs derived from the intended deployment keypairs before signing. The tested 144,920-byte build takes about 1.12 devnet SOL at peak for two deployments and one temporary buffer, before fees. Plan for at least 1.25 devnet SOL with this artifact.
+
+```bash
+(
+set -euo pipefail
+rpc=https://api.devnet.solana.com
+payer="$HOME/.config/solana/resolution-desk-devnet.json"
+so="$PWD/test-output/sbpf-v3/resolution_desk.so"
+size="$(stat -c %s "$so")"
+
+test "$(solana --url "$rpc" genesis-hash)" = EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG
+solana --url "$rpc" --commitment finalized balance "$(solana-keygen pubkey "$payer")"
+
+# With sufficient devnet SOL and both program IDs confirmed absent:
+for program in resolution_desk smoke-target; do
+  identity="target/deploy/$program-keypair.json"
+  solana --url "$rpc" --keypair "$payer" --output json program deploy \
+    --program-id "$identity" --upgrade-authority "$payer" --max-len "$size" "$so"
+done
+)
+```
+
+Wait for each deployment to finalize before recording the ProgramData addresses and opening a market. If a deployment returns an ambiguous result, inspect the program account and known signature before retrying. Re-run `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` once the market program is finalized.

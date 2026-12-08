@@ -307,6 +307,15 @@
 - Deployment readiness: FAIL. The probe exited 1 because Resolution Desk `AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp` was absent. A separate finalized `solana program show` also found the local test target `Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf` absent. The local deployment files derive those public IDs and the SBPF v3 artifact exists.
 - PASS: `pnpm lint` and `git diff --check`. Signed devnet and browser checks: NOT RUN. Requires an owner-authorized, funded devnet deployer and a controlled deployed target.
 
+### CP-06 · Deployer funding and fresh deployment rehearsal
+
+- Status: `IN_PROGRESS`. Baseline: `e274572`.
+- Requirements: RD-01, RD-02, RD-05.
+- Prepared a dedicated devnet-only signer outside the repo (mode 600). Public address: `8pQhmSXNs21c1jn8GFbR1WPmVHFE2EUTefa4myAopEze`. The devnet balance was 0 SOL and the public CLI airdrop request for 1.25 test SOL was rejected. No signed devnet transaction was submitted.
+- Read-only funding estimate: `solana --url https://api.devnet.solana.com rent` reported 0.373614475 SOL for 144,965 bytes of ProgramData, 0.373593875 SOL for a 144,957-byte buffer, and 0.0004223 SOL for a 36-byte Program account. Two deployments and one temporary buffer require approximately 1.12 SOL at peak before fees. Use 1.25 devnet SOL as the funding target for the current artifact.
+- PASS: deployed both 144,920-byte SBPF v3 programs from scratch on a disposable local validator with a distinct local payer and `--max-len 144920`. An initial check queried finalized state too soon and was retried with a bounded finality wait. Both executable Loader-v3 accounts were then visible at finalized commitment.
+- Local deploy signatures: Desk `265WbGiwaCkwSgUvooSiHeDBj7Q66gD6K26Fe8K4HWp8BJJZsWXPYGouHkzWig7DKNhT3zmrpNhzW14w2NCZbmJB`, target `3bRZeb1gqXCt8XNVZZtMzT6TNvrduLDmz2Qds16WHCebc6JDkEk6Rpz6KHd5fYSPFHrwRSsA2eCJgBEaRrQhABmd`. Local artifacts: `test-output/devnet-deploy-dry-run.I9jBs1`. Devnet deploy: NOT RUN, awaiting test SOL.
+
 ## Next action
 
-CP-06: Obtain the owner-authorized funded devnet signer, deploy both programs, then run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
+CP-06: Fund the dedicated signer with devnet test SOL, deploy both programs, then run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
