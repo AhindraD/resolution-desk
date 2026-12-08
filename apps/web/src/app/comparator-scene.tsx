@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 
+import { createComparatorWebGL } from "./comparator-webgl";
 import styles from "./settlement-comparator.module.css";
 
 const WIDTH = 960;
@@ -155,16 +156,20 @@ function render(ctx: CanvasRenderingContext2D, gap: number, light: number, impac
 
 export function ComparatorScene() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const surfaceRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
+    const surface = surfaceRef.current;
     const ctx = canvas?.getContext("2d");
     const hero = canvas?.closest("section");
     const badge = canvas?.closest("figure")?.querySelector("figcaption");
-    if (!canvas || !ctx || !hero) return;
+    if (!canvas || !surface || !ctx || !hero) return;
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
+    let lastDraw = 0;
+    let webgl = createComparatorWebGL(surface);
     let visible = false;
     let previous = 0;
     let gap = reducedMotion.matches ? 0 : 1.35;
@@ -177,7 +182,17 @@ export function ComparatorScene() {
     let collisions = 0;
 
     const paint = () => {
-      render(ctx, gap, light, impactAge, force);
+      const gpu = webgl?.draw(gap, light, impactAge, force) ?? false;
+      if (gpu) {
+        if (canvas.dataset.renderer !== "webgl") {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+      } else {
+        render(ctx, gap, light, impactAge, force);
+      }
+      surface.toggleAttribute("data-ready", gpu);
+      canvas.dataset.renderer = gpu ? "webgl" : "canvas";
       canvas.dataset.gap = gap.toFixed(3);
       canvas.dataset.light = light.toFixed(3);
       canvas.dataset.collisions = String(collisions);
@@ -195,7 +210,7 @@ export function ComparatorScene() {
 
     function tick(now: number) {
       frame = 0;
-      const dt = Math.min(0.032, Math.max(0.001, (now - previous) / 1000));
+      const dt = Math.min(0.075, Math.max(0.001, (now - previous) / 1000));
       previous = now;
       light += (lightTarget - light) * (1 - Math.exp(-7 * dt));
       // Integrate at short substeps so contact behaves consistently across frame rates.
@@ -216,14 +231,15 @@ export function ComparatorScene() {
           velocity = -velocity * 0.27;
         }
       }
-      paint();
-
-      const moving = gap > 0.003 || targetGap > 0;
+      const moving = gap > 0 || targetGap > 0;
       const unsettled = Math.abs(velocity) > 0.01 && moving;
-      if (unsettled || (moving && Math.abs(gap - Math.max(0, targetGap)) > 0.003)
-        || Math.abs(light - lightTarget) > 0.003 || impactAge < 1.45) {
-        frame = requestAnimationFrame(tick);
+      const active = unsettled || (moving && Math.abs(gap - Math.max(0, targetGap)) > 0.003)
+        || Math.abs(light - lightTarget) > 0.003 || impactAge < 1.7;
+      if (!webgl || !active || now - lastDraw >= 1000 / 30 - 1) {
+        paint();
+        lastDraw = now;
       }
+      if (active) frame = requestAnimationFrame(tick);
     }
 
     const move = (event: PointerEvent) => {
@@ -247,6 +263,9 @@ export function ComparatorScene() {
       const density = Math.min(1.5, window.devicePixelRatio);
       canvas.width = Math.max(1, Math.round(bounds.width * density));
       canvas.height = Math.max(1, Math.round(bounds.height * density));
+      const scale = Math.min(0.84, 850 / Math.max(1, bounds.width));
+      surface.width = Math.max(1, Math.round(bounds.width * scale));
+      surface.height = Math.max(1, Math.round(bounds.height * scale));
       paint();
       canvas.toggleAttribute("data-ready", true);
     };
@@ -264,6 +283,17 @@ export function ComparatorScene() {
       paint();
     };
 
+    const contextLost = (event: Event) => {
+      event.preventDefault();
+      webgl = null;
+      paint();
+    };
+
+    const contextRestored = () => {
+      webgl = createComparatorWebGL(surface);
+      paint();
+    };
+
     const size = new ResizeObserver(resize);
     const visibility = new IntersectionObserver(([entry]) => {
       visible = entry?.isIntersecting ?? false;
@@ -274,6 +304,8 @@ export function ComparatorScene() {
       }
     });
     size.observe(canvas);
+    surface.addEventListener("webglcontextlost", contextLost);
+    surface.addEventListener("webglcontextrestored", contextRestored);
     visibility.observe(canvas);
     reducedMotion.addEventListener("change", motionChanged);
     hero.addEventListener("pointermove", move);
@@ -287,9 +319,17 @@ export function ComparatorScene() {
       reducedMotion.removeEventListener("change", motionChanged);
       hero.removeEventListener("pointermove", move);
       hero.removeEventListener("pointerleave", recenter);
+      surface.removeEventListener("webglcontextlost", contextLost);
+      surface.removeEventListener("webglcontextrestored", contextRestored);
+      webgl?.dispose();
       badge?.removeAttribute("data-impact");
     };
   }, []);
 
-  return <canvas className={styles.scene} ref={canvasRef} role="img" aria-label="Graphite Evidence and Settlement plates meet along a glowing seam" />;
+  return (
+    <>
+      <canvas className={styles.scene} ref={surfaceRef} aria-hidden="true" />
+      <canvas className={styles.scene} ref={canvasRef} role="img" aria-label="Graphite Evidence and Settlement plates meet along a glowing seam" />
+    </>
+  );
 }

@@ -53,6 +53,12 @@ const judgingPartners = [
   ["Phantom", "https://phantom.com/"],
 ] as const;
 
+const eventSponsors = [
+  ["Spark", "https://justspark.fun/"],
+  ["OrbitFlare", "https://orbitflare.com/"],
+  ["Helius", "https://www.helius.dev/"],
+] as const;
+
 const resources = [
   ["Solana Playground", "https://playground.solana.com/"],
   ["PREDICT pm-AMM docs", "https://predict-pm-amm.dev/"],
@@ -142,24 +148,6 @@ export function LandingStory() {
         </div>
       </section>
 
-      <section className={styles.section} aria-labelledby="credits-title">
-        <div className={styles.intro}>
-          <h2 id="credits-title">Hackathon judging partners</h2>
-          <p>Main-track judging partners for the Solana Perps and Prediction Markets hackathon.</p>
-        </div>
-        <div className={styles.partners}>
-          {judgingPartners.map(([name, href]) => (
-            <a key={name} href={href}><strong>{name}</strong><span aria-hidden="true">↗</span></a>
-          ))}
-        </div>
-        <div className={styles.resources}>
-          <h3>Hackathon resources</h3>
-          <ul>
-            {resources.map(([name, href]) => <li key={name}><a href={href}>{name} <span aria-hidden="true">↗</span></a></li>)}
-          </ul>
-        </div>
-      </section>
-
       <footer className={styles.footer}>
         <div className={styles.closing}>
           <div>
@@ -175,6 +163,25 @@ export function LandingStory() {
             <Image src={mark} alt="" sizes="180px" />
           </div>
         </div>
+        <section className={styles.footerCredits} aria-labelledby="credits-title">
+          <h2 id="credits-title">Solana Perps and Prediction Markets Hackathon</h2>
+          <div className={styles.creditGroups}>
+            {([
+              ["Judging partners", judgingPartners],
+              ["Event sponsors", eventSponsors],
+              ["Builder resources", resources],
+            ] as const).map(([title, entries]) => (
+              <div key={title}>
+                <h3>{title}</h3>
+                <ul>
+                  {entries.map(([name, href]) => (
+                    <li key={name}><a href={href}>{name} <span aria-hidden="true">↗</span></a></li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </section>
         <div className={styles.footerBase}>
           <Link href="/" className={styles.footerBrand}><Image src={mark} alt="" width={36} height={36} />Resolution Desk</Link>
           <nav className={styles.footerLinks} aria-label="Footer">

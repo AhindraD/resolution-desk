@@ -137,7 +137,7 @@
 .sample {
   position: absolute;
   left: 7%;
-  top: 43%;
+  bottom: 3%;
   display: grid;
   justify-items: start;
   gap: 0.3rem;
@@ -213,6 +213,7 @@
     right: 9%;
     left: auto;
     top: 50%;
+    bottom: auto;
   }
 }
 

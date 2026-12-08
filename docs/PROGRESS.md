@@ -243,6 +243,14 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · WebGL comparator and footer credits
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `51e521d`. Requirement: RD-05.
+- Added a WebGL ray-marched scene for beveled plates, pointer-linked reflections, seam vapor, and impact sparks. Kept the shared spring, Canvas 2D fallback, still artwork, reduced-motion pose, and pause behavior. Moved the event sponsors, judging partners, and resources to the footer.
+- Initial fallback setup used a worker-only Playwright option inside a group. The runner rejected it (exit 1). Replaced it with a page-level WebGL availability override. Repeated Chromium runs exposed a frame-boundary bug where a tiny positive gap could stop the simulation before contact. Keep integrating while the gap is positive and the plates still have velocity.
+- PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), `pnpm test:integration` (2 tests), `CI=1 RD_PLAYWRIGHT_PORT=3129 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts --repeat-each=2` (6 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3129 pnpm test:e2e` (7 passed, 2 live tests gated).
+- Reviewed the WebGL scene at 390 px and 1440 px and generated a local motion preview from Chromium frames. Next: resume CP-06 devnet rehearsal when the deploy path is ready.
+
 ### CP-05 · Judging partner credits
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `b0a372c`. Requirement: RD-05.

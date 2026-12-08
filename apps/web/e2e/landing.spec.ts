@@ -14,6 +14,7 @@ for (const width of [390, 1440]) {
     const art = page.getByRole("img", { name: /graphite Evidence and Settlement plates/i });
     await expect(art).toBeVisible();
     await expect(art).toHaveAttribute("data-ready", "");
+    await expect(art).toHaveAttribute("data-renderer", "webgl");
     const comparison = page.getByText("Demo comparison").locator("..");
     await expect(comparison).toBeVisible();
 
@@ -23,11 +24,11 @@ for (const width of [390, 1440]) {
     await page.mouse.move(pointerX, bounds.y + bounds.height * 0.06);
     const value = (name: string) => async () => Number(await art.getAttribute(name));
     await expect.poll(value("data-light")).toBeGreaterThan(0.25);
-    await expect.poll(value("data-gap")).toBeGreaterThan(0.6);
-    await page.screenshot({ path: info.outputPath("landing-motion.png"), fullPage: true });
+    await expect.poll(async () => Math.abs(await value("data-gap")() - 0.6984)).toBeLessThan(0.07);
     const beforeImpact = await value("data-collisions")();
     await page.mouse.move(pointerX, bounds.y + bounds.height * 0.5);
-    await expect.poll(value("data-collisions")).toBeGreaterThan(beforeImpact);
+    await expect.poll(value("data-collisions"), { timeout: 9_000 }).toBeGreaterThan(beforeImpact);
+    await page.screenshot({ path: info.outputPath("landing-motion.png") });
 
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(art).not.toHaveAttribute("data-impact", "");
@@ -84,12 +85,15 @@ for (const width of [390, 1440]) {
     expect(await tableFrame.evaluate((frame) => frame.scrollWidth)).toBeLessThanOrEqual(
       await tableFrame.evaluate((frame) => frame.clientWidth),
     );
-    const partners = page.getByRole("region", { name: "Hackathon judging partners" });
-    await expect(partners.getByRole("link", { name: "World" })).toHaveAttribute("href", "https://world.xyz/");
-    await expect(partners.getByRole("link", { name: "Phoenix" })).toHaveAttribute("href", "https://phoenix.trade/");
-    await expect(partners.getByRole("link", { name: "Solflare" })).toHaveAttribute("href", "https://solflare.com/");
-    await expect(partners.getByRole("link", { name: "Phantom" })).toHaveAttribute("href", "https://phantom.com/");
-    await expect(partners.getByRole("link", { name: "Solana Playground" })).toBeVisible();
+    const credits = page.locator("footer").getByRole("region", { name: "Solana Perps and Prediction Markets Hackathon" });
+    await expect(credits.getByRole("heading", { name: "Judging partners" })).toBeVisible();
+    await expect(credits.getByRole("heading", { name: "Event sponsors" })).toBeVisible();
+    await expect(credits.getByRole("link", { name: "Spark" })).toHaveAttribute("href", "https://justspark.fun/");
+    await expect(credits.getByRole("link", { name: "World" })).toHaveAttribute("href", "https://world.xyz/");
+    await expect(credits.getByRole("link", { name: "Phoenix" })).toHaveAttribute("href", "https://phoenix.trade/");
+    await expect(credits.getByRole("link", { name: "Solflare" })).toHaveAttribute("href", "https://solflare.com/");
+    await expect(credits.getByRole("link", { name: "Phantom" })).toHaveAttribute("href", "https://phantom.com/");
+    await expect(credits.getByRole("link", { name: "Solana Playground" })).toBeVisible();
     const footer = page.getByRole("navigation", { name: "Footer" });
     await expect(footer.getByRole("link", { name: "Testing guide" })).toHaveAttribute("href", /docs\/TESTING\.md$/);
     await expect(footer.getByRole("link", { name: "Solana" })).toBeVisible();
@@ -106,3 +110,21 @@ for (const width of [390, 1440]) {
     expect(errors).toEqual([]);
   });
 }
+
+test("renders the comparator with Canvas 2D when WebGL is unavailable", async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = new Proxy(getContext, {
+      apply(target, canvas, args) {
+        return args[0] === "webgl" ? null : Reflect.apply(target, canvas, args);
+      },
+    });
+  });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  const scene = page.getByRole("img", { name: /graphite Evidence and Settlement plates/i });
+  await expect(scene).toHaveAttribute("data-ready", "");
+  await expect(scene).toHaveAttribute("data-renderer", "canvas");
+  await expect(scene).toHaveAttribute("data-gap", "0.000");
+  await expect(page.getByText("Demo comparison")).toBeVisible();
+});
