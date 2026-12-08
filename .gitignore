@@ -20,6 +20,8 @@ data/
 target/
 .anchor/
 test-ledger/
+.test-ledger-smoke/
+target/deploy/smoke-target-keypair.json
 **/*.so
 programs/**/target/
 tests/program-litesvm/target/

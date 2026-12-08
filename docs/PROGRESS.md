@@ -196,6 +196,18 @@
 - Browser or live checks: wallet provider scoped to `/operator` only; visitor `/r/*` unchanged
 - Next action: validator smoke with real signatures
 
+### CP-05 · Local validator create/settle smoke
+
+- Status: `VERIFIED` for create→settle path (upgrade-in-window still open)
+- Requirement IDs: `RD-01`, `RD-04`
+- Changed files: `scripts/local-market-smoke.{sh,mjs}`, `package.json` (`test:local-smoke`)
+- Exact commands, exit codes, test counts:
+  - `pnpm test:local-smoke` → exit 0 — PASS
+  - create_market sig `2h4JfZfEoXonH4Y49CQppZ8PvNmAoS3xqZqVmu4bdUGPj18pV4uQbbQ2JTEcNNFFcMSSzUpcR1Ei2rYbdC2BuP97`
+  - settle sig `531XWn8cUJqRStxoFfv4GTqfs5rMjyzd4b6GL9sjK7J6iQJVgmwsLS5qyURbni9wuFhYcMcMgPAbyx2ndy5eQYho`
+- Notes: Runtime `solana program deploy` hits SBPF feature gates on Agave 4.1.2; smoke loads `.so` via validator `--bpf-program`. LiteSVM still uses `anchor build --arch v0`.
+- Next action: Wire receipt page to read market settlement; optional in-window upgrade demo on validator
+
 ## Next action
 
-**CP-05 continued**: Disposable `solana-test-validator` create → upgrade → settle → receipt comparison.
+**CP-05 continued**: Receipt page live settlement observation from Market PDA; then CP-06 prep.

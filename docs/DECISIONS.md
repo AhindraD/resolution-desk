@@ -128,6 +128,15 @@ Record material choices with context, options, rationale, consequences, and veri
 - Consequences: Home, operator, and `/r/[id]` share one shell language; staged mismatch uses a warn banner, not a silent state.
 - Verification: Visual review of `/`, `/operator`, `/r/demo`; Playwright receipt-flow coverage.
 
+## DEC-016 · Local validator smoke loads programs at genesis
+
+- Date: 2026-12-08
+- Context: `solana program deploy` on Agave 4.1.2 rejected the current platform-tools ELF (`sbpf_version … not enabled`). LiteSVM still needs `anchor build --arch v0`.
+- Options: Upgrade Agave; pin older platform-tools; load via `solana-test-validator --bpf-program`.
+- Decision: For local create/settle smoke, genesis-load desk + target `.so` with `--bpf-program`. Keep LiteSVM on `--arch v0`. Document both paths in TESTING.
+- Consequences: Smoke proves instruction codecs and account lifecycle without runtime deploy. Upgrade-authority demos that need redeploy still need a compatible deploy toolchain.
+- Verification: `pnpm test:local-smoke` create + settle signatures recorded in PROGRESS.
+
 ## DEC-015 · Digest-keyed receipt store; staged mismatch via labeled route
 
 - Date: 2026-12-08
