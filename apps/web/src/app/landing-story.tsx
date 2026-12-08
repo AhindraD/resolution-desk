@@ -3,13 +3,8 @@ import Link from "next/link";
 
 import mark from "./icon.png";
 import { FeatureStory } from "./feature-story";
+import { ProofExample } from "./proof-example";
 import styles from "./landing-story.module.css";
-
-const gaps = [
-  ["A result without the rule", "A settlement record can show YES or NO. To check whether it followed the rules, you also need the exact condition committed before opening."],
-  ["Evidence scattered across RPC calls", "Program state and upgrade transactions answer different questions. A missing transaction or a history gap can leave the result unresolved."],
-  ["A verdict without a comparison", "Even with the evidence in hand, a reader still has to compare it with the resolver's actual on-chain settlement."],
-] as const;
 
 const audiences = [
   {
@@ -80,20 +75,7 @@ function comparisonValue(value: boolean | string) {
 export function LandingStory() {
   return (
     <div className={styles.story}>
-      <section className={styles.section} aria-labelledby="gap-title">
-        <div className={styles.intro}>
-          <h2 id="gap-title">The settlement is visible. Is the proof?</h2>
-          <p>Three checks sit between a recorded outcome and a conclusion you can reproduce.</p>
-        </div>
-        <div className={styles.gaps}>
-          {gaps.map(([title, detail]) => (
-            <article key={title}>
-              <h3>{title}</h3>
-              <p>{detail}</p>
-            </article>
-          ))}
-        </div>
-      </section>
+      <ProofExample />
 
       <section id="how-it-works" className={styles.section} aria-labelledby="workflow-title">
         <div className={styles.intro}>

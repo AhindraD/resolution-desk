@@ -172,6 +172,7 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - The match in the landing hero is a labeled example. Live outcomes and the resolver’s authority are presented on receipt pages.
 - Ray-march bevels on the plate solids in a WebGL fragment shader, with procedural material, label textures, and warp-driven vapor. Keep one shared spring simulation for the WebGL and Canvas 2D renders, and preserve the original artwork before canvas initialization. Rate-limit WebGL draws and keep a static reduced-motion pose.
 - Keep the chapter layout stable and use chapter positions to blend the pinned diagram. All descriptions stay readable, and reduced motion uses discrete diagram changes. Animate plate fragments and the brand mark on view timelines where supported. Group judging partners, event sponsors, and builder resources in the footer and attribute them to the official hackathon.
+- Use the existing demo receipts for the interactive verification gap. The evidence stays fixed across both scenarios so the comparison change is attributable to the staged resolver outcome. Label both as examples and link each choice to its inspectable receipt.
 
 ## DEC-021 · Lead with the receipt disagreement
 

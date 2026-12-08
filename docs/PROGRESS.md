@@ -243,6 +243,13 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Interactive settlement example
+
+- Status: `VERIFIED` for this landing-page slice. Baseline: `538b719`. Requirement: RD-05.
+- Replaced the static verification gap cards with a receipt-backed comparison, an anchored slot timeline, and rule, evidence, and settlement inspection controls. The match and staged mismatch share the same example evidence and link to their corresponding receipts.
+- Initial `pnpm build` failed (exit 1) because stricter optional prop types rejected explicit undefined fixture fields. Corrected the prop contract.
+- PASS (exit 0): `pnpm build`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70 tests), `pnpm test:integration` (2 tests), `CI=1 RD_PLAYWRIGHT_PORT=3130 pnpm --filter @resolution-desk/web test:e2e landing.spec.ts` (3 tests), and `CI=1 RD_PLAYWRIGHT_PORT=3130 pnpm test:e2e` (7 passed, 2 live tests gated). Verified keyboard switching, proof detail, and receipt destinations at 390 px and 1440 px.
+
 ### CP-05 · WebGL comparator and footer credits
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `51e521d`. Requirement: RD-05.

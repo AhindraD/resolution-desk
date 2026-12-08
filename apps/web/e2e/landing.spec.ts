@@ -47,6 +47,20 @@ for (const width of [390, 1440]) {
     await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "The settlement is visible. Is the proof?" })).toBeVisible();
+    const example = page.getByRole("region", { name: "The settlement is visible. Is the proof?" });
+    const staged = example.getByRole("button", { name: "Staged mismatch" });
+    await expect(example.getByRole("link", { name: "Open matching receipt" })).toHaveAttribute("href", "/r/demo");
+    await staged.focus();
+    await staged.press("Enter");
+    await expect(staged).toHaveAttribute("aria-pressed", "true");
+    await expect(example.getByText("MISMATCH", { exact: true })).toBeVisible();
+    await expect(example.getByText("The resolver records NO", { exact: false })).toBeVisible();
+    await example.getByRole("button", { name: /Finalized evidence/ }).click();
+    await expect(example.getByText(/qualifying Loader-v3 upgrade at slot 150/)).toBeVisible();
+    await expect(example.getByRole("link", { name: /Open staged receipt/ })).toHaveAttribute("href", "/r/demo-mismatch");
+    await example.getByRole("button", { name: "Matching", exact: true }).click();
+    await expect(example.getByText("MATCH", { exact: true })).toBeVisible();
+
     const workflowSection = page.locator("#how-it-works");
     const chapters = workflowSection.locator("article");
     const instrument = workflowSection.locator("figure").first().locator("..");
