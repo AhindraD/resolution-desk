@@ -7,6 +7,7 @@ import {
 } from "@resolution-desk/verifier";
 import { useEffect, useState } from "react";
 
+import { LiveSettlementPanel } from "./LiveSettlementPanel";
 import { StatusChip } from "./StatusChip";
 
 type ReceiptViewProps = {
@@ -219,6 +220,12 @@ export function ReceiptView({
           </div>
         ) : null}
       </section>
+
+      <LiveSettlementPanel
+        marketAddress={core.rule.market.address}
+        evidenceVerdict={core.evaluation.verdict}
+        publishedReceiptHash={envelope.receipt_hash}
+      />
 
       <section className="desk-panel space-y-3 p-5" aria-labelledby="recompute-heading">
         <h2 id="recompute-heading" className="font-display text-xl font-semibold">
