@@ -36,7 +36,7 @@ nvm use 24.23.0
 | `pnpm typecheck` | Verifier + web `tsc --noEmit` | PASS |
 | `pnpm test:unit` | Vitest unit suite | PASS — 56 tests / 11 files (CP-03) |
 | `pnpm test:integration` | Recorded/synthetic RPC and storage | NOT RUN (passWithNoTests stub) |
-| `pnpm test:e2e` | Playwright Chromium hash parity | PASS — 1 test (CP-02) |
+| `pnpm test:e2e` | Playwright Chromium hash parity + receipt flow | PASS — 4 tests (hash parity, demo MATCH, staged MISMATCH, operator→visitor publish) |
 | `pnpm build` | Verifier `tsc` + Next production build | PASS |
 | `pnpm start` | Production server on `127.0.0.1:3000` | PASS (health + missing RPC) |
 | `pnpm test:program` / `scripts/test-program.sh` | `anchor build --arch v0` + LiteSVM lifecycle | PASS — 7 tests (CP-04) |

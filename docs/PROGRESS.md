@@ -9,7 +9,7 @@
 | CP-02 · Rule and receipt library | `VERIFIED` |
 | CP-03 · Evidence evaluator | `VERIFIED` |
 | CP-04 · Local settlement | `VERIFIED` |
-| CP-05 · End-to-end workflow | `NOT_STARTED` |
+| CP-05 · End-to-end workflow | `IN_PROGRESS` |
 | CP-06 · Devnet rehearsal | `NOT_STARTED` |
 | CP-07 · Release candidate | `NOT_STARTED` |
 
@@ -157,6 +157,32 @@
 
 ---
 
+### CP-05 · End-to-end workflow (partial)
+
+- Status: `IN_PROGRESS`
+- Baseline commit: `3f89755` UI foundation → store/API → receipt/operator pages
+- Requirement IDs: `RD-03`, `RD-04`, `RD-05` (partial), `RD-06`
+- Changed files:
+  - `apps/web/src/app/globals.css`, `layout.tsx`, `page.tsx`
+  - `apps/web/src/components/{AppShell,StatusChip,ReceiptView}.tsx`
+  - `apps/web/src/lib/{receipt-store,demo-receipt}.ts` + unit tests
+  - `apps/web/src/app/api/receipts/**`
+  - `apps/web/src/app/operator/page.tsx`, `apps/web/src/app/r/[id]/page.tsx`
+  - `apps/web/e2e/receipt-flow.spec.ts`
+  - docs decisions/specs/progress
+- Exact commands, exit codes, test counts:
+  - `pnpm test:unit` → **58 passed** / 12 files — PASS
+  - `pnpm --filter @resolution-desk/web typecheck` → exit 0 — PASS
+  - `pnpm --filter @resolution-desk/web build` → exit 0 — PASS
+  - `pnpm --filter @resolution-desk/web test:e2e` → **4 passed** — PASS
+- Evidence paths and finalized transaction signatures: golden fixture digests only (no on-chain create/settle from UI yet)
+- Browser or live checks: Playwright Chromium operator/visitor contexts — PASS
+- Known gaps:
+  - Operator wallet create_market / settle transaction builders not wired
+  - Live RPC re-verify on receipt page not yet (browser hash recompute only)
+  - Full accessibility / keyboard audit still open
+- Next action: Wire unsigned create/settle tx helpers + local validator smoke for operator signing
+
 ## Next action
 
-**CP-05**: Operator create/publish flow, public `/r/[id]` verification, settlement comparison UI, and Playwright operator/visitor coverage.
+**CP-05 continued**: Operator wallet/signing for create + settle against local program; keep UI dark desk theme.

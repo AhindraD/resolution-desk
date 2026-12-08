@@ -118,3 +118,21 @@ Record material choices with context, options, rationale, consequences, and veri
 - Decision: Keep `programs/resolution_desk` as the Anchor workspace member. Put lifecycle tests in `tests/program-litesvm` with its own lockfile and raw LiteSVM + manual Anchor discriminators. Build with `anchor build --arch v0` for LiteSVM load compatibility.
 - Consequences: `pnpm test:program` builds then runs `cargo test --manifest-path tests/program-litesvm/Cargo.toml`. Validator smoke remains a separate gate.
 - Verification: CP-04 seven LiteSVM tests passing.
+
+## DEC-014 · Dark DeFi terminal UI
+
+- Date: 2026-12-08
+- Context: CP-05 public surfaces needed a distinctive look that still reads as Solana/DeFi tooling, not a generic marketing template.
+- Options: Keep the light green panel theme; purple neon dark mode; void/grid terminal with mint + cyan signals.
+- Decision: Void charcoal desk (`#030507`) with subtle grid, Syne / DM Sans / JetBrains Mono, Solana mint `#14F195` and cyan `#5CE1E6` for live signals. Sharp panels, mono digests, status chips for verdict/settlement states. No wallet chrome on visitor routes.
+- Consequences: Home, operator, and `/r/[id]` share one shell language; staged mismatch uses a warn banner, not a silent state.
+- Verification: Visual review of `/`, `/operator`, `/r/demo`; Playwright receipt-flow coverage.
+
+## DEC-015 · Digest-keyed receipt store; staged mismatch via labeled route
+
+- Date: 2026-12-08
+- Context: Settlement observation is outside the receipt core hash, so MATCH and MISMATCH envelopes can share a digest.
+- Options: Overwrite settlement on republish; version rows per comparison; keep first digest write and serve staged mismatch from a labeled demo route.
+- Decision: SQLite store is idempotent on `receipt_hash` (first envelope wins). Staged DEMO-03 mismatch is served from `/r/demo-mismatch` and clearly labeled.
+- Consequences: Operators cannot silently mutate published digests; contradiction demos stay honest.
+- Verification: Receipt-store unit tests; Playwright staged-mismatch assertion.

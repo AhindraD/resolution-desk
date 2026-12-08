@@ -163,12 +163,20 @@ export default function OperatorPage() {
           </p>
         ) : null}
         {publish.status === "error" ? (
-          <p role="alert" className="font-mono text-sm text-[var(--danger)]">
+          <p
+            role="alert"
+            data-testid="publish-error"
+            className="font-mono text-sm text-[var(--danger)]"
+          >
             {publish.message}
           </p>
         ) : null}
         {publish.status === "ready" ? (
-          <p role="status" className="font-mono text-sm text-[var(--signal)]">
+          <p
+            role="status"
+            data-testid="publish-result"
+            className="font-mono text-sm text-[var(--signal)]"
+          >
             Published{" "}
             <Link className="underline" href={publish.path}>
               {publish.path}
