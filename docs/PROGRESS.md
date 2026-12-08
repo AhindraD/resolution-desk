@@ -290,6 +290,14 @@
 - PASS: `RD_UPGRADE_SO=$PWD/test-output/sbpf-v3/resolution_desk.so pnpm test:local-upgrade-smoke`. The in-window upgrade remained verifiable after the late upgrade. Chromium verified the receipt and exercised incomplete history. Published receipt `bd8f142759bb0080522003a5095cb367d38eba7b7f24ead3b3dda5ab1f54cae1`. Artifacts: `test-output/local-market.iXE8bm`.
 - Deployment cutover: NOT RUN. No non-test PostgreSQL target was provided. DEC-022 supersedes the original SQLite runtime baseline.
 
+### CP-05 · Receipt digest mismatch browser check
+
+- Status: `VERIFIED` for the digest mismatch browser case. Baseline: `a2732fa`.
+- Requirements: RD-03, RD-04, RD-05.
+- Acceptance: Publish a second, independently valid receipt for the same market after real local settlement. The visitor sees UNVERIFIABLE and the explicit digest mismatch. The original receipt remains intact.
+- PASS: `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build` and `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` (2 Chromium tests). The second receipt kept the same rule and NO evidence but had a different valid digest. The recheck showed UNVERIFIABLE, the explicit digest mismatch, and the original on-chain digest. The original receipt export remained identical, with only two wallet signatures in the test. Artifact directory: `test-output/local-market.ZHHr6u`.
+- PASS: `git diff --check`, `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70), `pnpm test:integration` (2), and `CI=1 RD_PLAYWRIGHT_PORT=3119 pnpm test:e2e` (6 passed, 2 gated). Devnet NOT RUN.
+
 ## Next action
 
-Exercise the receipt-digest-mismatch browser case and run an authorized devnet rehearsal. Keep transactions staged or local until the live signatures and cluster are verified.
+CP-06: Prepare the authorized devnet rehearsal with a funded test signer, controlled target, and verified devnet RPC. Probe the matching archive endpoint before relying on historical reads. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.

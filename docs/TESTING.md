@@ -130,7 +130,7 @@ Build the production app and run `CI=1 RD_PLAYWRIGHT_PORT=3113 pnpm test:e2e lan
 
 ### Browser settlement transitions
 
-The opt-in operator test publishes a receipt with an evidence verdict of NO for an unchanged target. A separate wallet-free visitor rechecks the live receipt and sees PENDING before settlement. The operator then intentionally signs YES on the disposable validator and the visitor rechecks the same receipt URL. The browser must show MISMATCH, the on-chain YES, the evidence NO, and a matching receipt digest. The scripted smoke separately checks the genuine matching path. This test uses a disposable local signer and the injected test wallet.
+The opt-in operator test publishes a receipt with an evidence verdict of NO for an unchanged target. A separate wallet-free visitor rechecks the live receipt and sees PENDING before settlement. The operator then intentionally signs YES on the disposable validator and the visitor rechecks the same receipt URL. The browser must show MISMATCH, the on-chain YES, the evidence NO, and a matching receipt digest. The operator then publishes a new evaluation of the same rule after settlement. A visitor rechecking the new receipt must see UNVERIFIABLE and the on-chain receipt digest mismatch, even though the outcome and rule checks are available. The test confirms that the original receipt export remains identical. The scripted smoke separately checks the genuine matching path. This test uses a disposable local signer and the injected test wallet.
 
 ### Clean web build entry points
 
@@ -149,3 +149,7 @@ GRANT SELECT, INSERT ON TABLE public.receipts TO receipt_writer;
 Use a separate non-owner runtime login. Start the app with the runtime URL in `DATABASE_URL`. For a temporary local app, run `pnpm build` and then `bash scripts/with-test-postgres.sh pnpm start`. Docker is required for the disposable PostgreSQL wrapper used by `pnpm test:integration`, `pnpm test:e2e`, and the local validator smokes. The wrapper binds to loopback on a free port and removes its database container when the test exits.
 
 To move an existing file, set `DATABASE_URL` to the migrated database and run `pnpm db:import-sqlite /absolute/path/to/receipts.sqlite`. The command reads the original file in read-only mode. A bad row rolls back the import, and repeated imports skip existing digests. Verify a known receipt URL before switching traffic.
+
+### Devnet and archive preflight
+
+Use the local validator for browser and PostgreSQL checks. The devnet rehearsal needs an owner-authorized funded test signer, a controlled Loader-v3 target, and a devnet RPC endpoint. Before signing, compare the RPC genesis hash against `SOLANA_GENESIS_HASH` and confirm the target and resolver. A Helius key is only needed when choosing Helius as the primary or archive provider. Put the full keyed URL in the server-only `SOLANA_RPC_URL` or `SOLANA_ARCHIVE_RPC_URL`. Keep the browser wallet RPC public and credential-free. Before relying on an archive endpoint, confirm that it reports the same genesis hash and returns a known finalized historical transaction with its body.

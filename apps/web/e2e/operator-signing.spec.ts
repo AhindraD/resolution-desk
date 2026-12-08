@@ -6,8 +6,8 @@ import { Connection, Keypair, Transaction } from "@solana/web3.js";
 const signerPath = process.env.RD_TEST_SIGNER_PATH;
 test.skip(!signerPath, "Run the opt-in local operator wallet smoke");
 
-test("visitor sees pending, then verifies an intentionally opposite resolver settlement", async ({ page, browser }) => {
-  test.setTimeout(100_000);
+test("visitor distinguishes pending, outcome mismatch, and receipt digest mismatch", async ({ page, browser }) => {
+  test.setTimeout(120_000);
   const signer = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(signerPath!, "utf8"))));
   const rpc = new Connection(process.env.RD_TEST_RPC_URL!, "finalized");
   let signatures = 0;
@@ -83,6 +83,34 @@ test("visitor sees pending, then verifies an intentionally opposite resolver set
     await expect(comparison.getByText("receipt digest MATCH", { exact: true })).toBeVisible();
     await expect(comparison.getByText(/NO at finalized slot/)).toBeVisible();
     await expect(receipt).toHaveURL(new URL(path!, page.url()).toString());
+
+    // A later evaluation produces a new valid receipt for the same market.
+    const firstDigest = path!.slice("/r/".length);
+    const firstExportUrl = new URL("/api/receipts/" + firstDigest, page.url()).toString();
+    const firstExport = await page.request.get(firstExportUrl);
+    expect(firstExport.ok()).toBe(true);
+    const original = await firstExport.json();
+    await page.getByRole("button", { name: "Evaluate against RPC" }).click();
+    await page.getByRole("button", { name: "Publish live receipt" }).click();
+    await expect(link).toHaveAttribute("href", new RegExp("^/r/(?!" + firstDigest + "$)[a-f0-9]{64}$"));
+    const nextPath = (await link.getAttribute("href"))!;
+    const nextDigest = nextPath.slice("/r/".length);
+    const secondExport = await page.request.get(new URL("/api/receipts/" + nextDigest, page.url()).toString());
+    expect(secondExport.ok()).toBe(true);
+    const alternate = await secondExport.json();
+    expect(alternate.envelope.receipt_core.rule_hash).toBe(original.envelope.receipt_core.rule_hash);
+    expect(alternate.envelope.receipt_core.evaluation.verdict).toBe("NO");
+
+    await receipt.goto(new URL(nextPath, page.url()).toString());
+    await receipt.getByRole("button", { name: "Recheck finalized evidence" }).click();
+    await expect(comparison.getByRole("status").filter({ hasText: /^UNVERIFIABLE$/ })).toBeVisible();
+    await expect(comparison.getByText("receipt digest MISMATCH", { exact: true })).toBeVisible();
+    await expect(comparison.getByText(firstDigest, { exact: true })).toBeVisible();
+    await expect(comparison.getByText(/NO at finalized slot/)).toBeVisible();
+    expect(signatures).toBe(2);
+
+    const originalAgain = await page.request.get(firstExportUrl);
+    expect(await originalAgain.json()).toEqual(original);
   } finally {
     await visitor.close();
   }
