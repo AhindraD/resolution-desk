@@ -243,6 +243,10 @@
 - Browser: wallet-free live verdict and settlement comparison, keyboard activation and retry after injected 503. The opt-in operator browser test connected an injected test wallet, signed both real local transactions, published the computed receipt, and verified it in a separate visitor context. The upgrade harness used the scripted signer against the production app's unsigned builders.
 - Known gaps: complete historical absence remains conservative; the remaining CP-05 UI matrix, physical wallet extension rehearsal, authorized devnet rehearsal, and clean-checkout release checks remain open.
 
+### CP-05 · Plain-language proof comparison
+
+- Status: `IN_PROGRESS`. Requirement: RD-05. Keep the comparison layout and improve first-glance comprehension.
+
 ### CP-05 · Interactive settlement example
 
 - Status: `VERIFIED` for this landing-page slice. Baseline: `538b719`. Requirement: RD-05.

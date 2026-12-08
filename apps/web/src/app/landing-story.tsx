@@ -77,9 +77,9 @@ export function LandingStory() {
     <div className={styles.story}>
       <ProofExample />
 
-      <section id="how-it-works" className={styles.section} aria-labelledby="workflow-title">
+      <section id="how-we-solve-this" className={styles.section} aria-labelledby="workflow-title">
         <div className={styles.intro}>
-          <h2 id="workflow-title">How it works</h2>
+          <h2 id="workflow-title">How we solve this</h2>
           <p>Follow the checks for a Solana program upgrade market, from the opening rule to the recorded outcome.</p>
         </div>
         <FeatureStory />

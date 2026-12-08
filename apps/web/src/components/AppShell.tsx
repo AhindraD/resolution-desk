@@ -37,7 +37,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             </span>
           </nav>
           <nav aria-label="Primary" className="desk-landing-nav">
-            <Link href="/#how-it-works">How it works</Link>
+            <Link href="/#how-we-solve-this">How we solve this</Link>
             <Link href="/operator">Open operator</Link>
           </nav>
         </div>

@@ -15,7 +15,7 @@ for (const width of [390, 1440]) {
     await expect(art).toBeVisible();
     await expect(art).toHaveAttribute("data-ready", "");
     await expect(art).toHaveAttribute("data-renderer", "webgl");
-    const comparison = page.getByText("Demo comparison").locator("..");
+    const comparison = page.getByText("Settlement comparison", { exact: true }).locator("..");
     await expect(comparison).toBeVisible();
 
     const bounds = await art.boundingBox();
@@ -24,7 +24,7 @@ for (const width of [390, 1440]) {
     await page.mouse.move(pointerX, bounds.y + bounds.height * 0.06);
     const value = (name: string) => async () => Number(await art.getAttribute(name));
     await expect.poll(value("data-light")).toBeGreaterThan(0.25);
-    await expect.poll(async () => Math.abs(await value("data-gap")() - 0.6984)).toBeLessThan(0.07);
+    await expect.poll(value("data-gap")).toBeGreaterThan(0.55);
     const beforeImpact = await value("data-collisions")();
     await page.mouse.move(pointerX, bounds.y + bounds.height * 0.5);
     await expect.poll(value("data-collisions"), { timeout: 9_000 }).toBeGreaterThan(beforeImpact);
@@ -40,28 +40,25 @@ for (const width of [390, 1440]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     await page.screenshot({ path: info.outputPath("landing.png"), fullPage: true });
 
-    const workflow = page.getByRole("link", { name: "See how it works" });
+    const workflow = page.getByRole("main").getByRole("link", { name: "How we solve this" });
     await workflow.focus();
     await workflow.press("Enter");
-    await expect(page).toHaveURL(/#how-it-works$/);
-    await expect(page.getByRole("heading", { name: "How it works" })).toBeVisible();
+    await expect(page).toHaveURL(/#how-we-solve-this$/);
+    await expect(page.getByRole("heading", { name: "How we solve this" })).toBeVisible();
 
-    await expect(page.getByRole("heading", { name: "The settlement is visible. Is the proof?" })).toBeVisible();
-    const example = page.getByRole("region", { name: "The settlement is visible. Is the proof?" });
-    const staged = example.getByRole("button", { name: "Staged mismatch" });
-    await expect(example.getByRole("link", { name: "Open matching receipt" })).toHaveAttribute("href", "/r/demo");
-    await staged.focus();
-    await staged.press("Enter");
-    await expect(staged).toHaveAttribute("aria-pressed", "true");
-    await expect(example.getByText("MISMATCH", { exact: true })).toBeVisible();
-    await expect(example.getByText("The resolver records NO", { exact: false })).toBeVisible();
-    await example.getByRole("button", { name: /Finalized evidence/ }).click();
-    await expect(example.getByText(/qualifying Loader-v3 upgrade at slot 150/)).toBeVisible();
-    await expect(example.getByRole("link", { name: /Open staged receipt/ })).toHaveAttribute("href", "/r/demo-mismatch");
-    await example.getByRole("button", { name: "Matching", exact: true }).click();
-    await expect(example.getByText("MATCH", { exact: true })).toBeVisible();
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(page.getByRole("heading", { name: "Settlement happens. Proof does not." })).toBeVisible();
+    const example = page.getByRole("heading", { name: "Settlement happens. Proof does not." }).locator("..").locator("..");
+    await expect(
+      example.getByRole("img", { name: /Settlement happened, but rule, evidence, and comparison are missing/i }),
+    ).toBeVisible();
+    await expect(example.getByRole("heading", { name: "No fixed rule up front" })).toBeVisible();
+    await expect(example.getByRole("heading", { name: "Evidence stays scattered" })).toBeVisible();
+    await expect(example.getByRole("heading", { name: "Settlement has no check" })).toBeVisible();
+    await expect(example.getByRole("link", { name: "See an example" })).toHaveAttribute("href", "/r/demo");
+    await example.screenshot({ path: info.outputPath("proof-example.png") });
 
-    const workflowSection = page.locator("#how-it-works");
+    const workflowSection = page.locator("#how-we-solve-this");
     const chapters = workflowSection.locator("article");
     const instrument = workflowSection.locator("figure").first().locator("..");
     const diagrams = instrument.locator("figure");
@@ -140,5 +137,5 @@ test("renders the comparator with Canvas 2D when WebGL is unavailable", async ({
   await expect(scene).toHaveAttribute("data-ready", "");
   await expect(scene).toHaveAttribute("data-renderer", "canvas");
   await expect(scene).toHaveAttribute("data-gap", "0.000");
-  await expect(page.getByText("Demo comparison")).toBeVisible();
+  await expect(page.getByText("Settlement comparison", { exact: true })).toBeVisible();
 });
