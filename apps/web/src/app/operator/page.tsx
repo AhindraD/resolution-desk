@@ -1,10 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useConnection, useWallet } from "@solana/wallet-adapter-react";
+import { WalletMultiButton } from "@solana/wallet-adapter-react-ui";
+import { Transaction } from "@solana/web3.js";
 import Link from "next/link";
+import { useState } from "react";
 
 import { StatusChip } from "@/components/StatusChip";
 import { buildDemoEnvelope } from "@/lib/demo-receipt";
+import golden from "@resolution-desk/verifier/fixtures/golden-v1.json";
 
 type PublishState =
   | { status: "idle" }
@@ -12,11 +16,35 @@ type PublishState =
   | { status: "ready"; digest: string; path: string }
   | { status: "error"; message: string };
 
+type TxState =
+  | { status: "idle" }
+  | { status: "progress"; step: string }
+  | { status: "ready"; signature: string; marketAddress?: string }
+  | { status: "error"; message: string };
+
 export default function OperatorPage() {
+  const { connection } = useConnection();
+  const { publicKey, signTransaction, connected } = useWallet();
+
   const [comparison, setComparison] = useState<"MATCH" | "MISMATCH" | "PENDING">(
     "MATCH",
   );
   const [publish, setPublish] = useState<PublishState>({ status: "idle" });
+  const [createState, setCreateState] = useState<TxState>({ status: "idle" });
+  const [settleState, setSettleState] = useState<TxState>({ status: "idle" });
+
+  const [resolver, setResolver] = useState("");
+  const [targetProgram, setTargetProgram] = useState("");
+  const [targetProgramdata, setTargetProgramdata] = useState("");
+  const [marketId, setMarketId] = useState("1");
+  const [startSlot, setStartSlot] = useState("200");
+  const [endSlot, setEndSlot] = useState("300");
+  const [capturedDeploySlot, setCapturedDeploySlot] = useState("50");
+  const [ruleHash, setRuleHash] = useState(golden.rule_hash);
+  const [marketAddress, setMarketAddress] = useState("");
+  const [settleOutcome, setSettleOutcome] = useState<"YES" | "NO">("YES");
+  const [receiptHash, setReceiptHash] = useState(golden.receipt_hash);
+
   const preview = buildDemoEnvelope(comparison);
 
   async function onPublish() {
@@ -45,6 +73,7 @@ export default function OperatorPage() {
         digest: body.digest,
         path: body.path,
       });
+      setReceiptHash(body.digest);
     } catch (error) {
       setPublish({
         status: "error",
@@ -53,32 +82,268 @@ export default function OperatorPage() {
     }
   }
 
+  async function signAndSend(
+    transactionBase64: string,
+  ): Promise<string> {
+    if (!signTransaction || !publicKey) {
+      throw new Error("Connect an operator wallet first");
+    }
+    const tx = Transaction.from(Buffer.from(transactionBase64, "base64"));
+    const signed = await signTransaction(tx);
+    const signature = await connection.sendRawTransaction(signed.serialize(), {
+      skipPreflight: false,
+      preflightCommitment: "confirmed",
+    });
+    const latest = await connection.getLatestBlockhash("confirmed");
+    await connection.confirmTransaction(
+      {
+        signature,
+        blockhash: latest.blockhash,
+        lastValidBlockHeight: latest.lastValidBlockHeight,
+      },
+      "confirmed",
+    );
+    return signature;
+  }
+
+  async function onCreateMarket() {
+    if (!publicKey) {
+      setCreateState({ status: "error", message: "Connect a wallet first" });
+      return;
+    }
+    setCreateState({ status: "progress", step: "Building unsigned create_market…" });
+    try {
+      const response = await fetch("/api/markets/create-tx", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          operator: publicKey.toBase58(),
+          resolver: resolver || publicKey.toBase58(),
+          targetProgram,
+          targetProgramdata,
+          marketId,
+          ruleHash,
+          startSlot,
+          endSlot,
+          capturedDeploySlot,
+        }),
+      });
+      const body = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        code?: string;
+        transactionBase64?: string;
+        marketAddress?: string;
+      };
+      if (!response.ok || !body.ok || !body.transactionBase64) {
+        setCreateState({
+          status: "error",
+          message: body.error ?? body.code ?? `create-tx failed (${response.status})`,
+        });
+        return;
+      }
+      setCreateState({ status: "progress", step: "Awaiting wallet signature…" });
+      const signature = await signAndSend(body.transactionBase64);
+      if (body.marketAddress) {
+        setMarketAddress(body.marketAddress);
+      }
+      setCreateState(
+        body.marketAddress
+          ? { status: "ready", signature, marketAddress: body.marketAddress }
+          : { status: "ready", signature },
+      );
+    } catch (error) {
+      setCreateState({
+        status: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
+  async function onSettle() {
+    if (!publicKey) {
+      setSettleState({ status: "error", message: "Connect a wallet first" });
+      return;
+    }
+    setSettleState({ status: "progress", step: "Building unsigned settle…" });
+    try {
+      const response = await fetch("/api/markets/settle-tx", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          resolver: publicKey.toBase58(),
+          market: marketAddress,
+          outcome: settleOutcome,
+          receiptHash,
+        }),
+      });
+      const body = (await response.json()) as {
+        ok: boolean;
+        error?: string;
+        code?: string;
+        transactionBase64?: string;
+      };
+      if (!response.ok || !body.ok || !body.transactionBase64) {
+        setSettleState({
+          status: "error",
+          message: body.error ?? body.code ?? `settle-tx failed (${response.status})`,
+        });
+        return;
+      }
+      setSettleState({ status: "progress", step: "Awaiting wallet signature…" });
+      const signature = await signAndSend(body.transactionBase64);
+      setSettleState({ status: "ready", signature });
+    } catch (error) {
+      setSettleState({
+        status: "error",
+        message: error instanceof Error ? error.message : String(error),
+      });
+    }
+  }
+
   return (
     <main className="mx-auto max-w-4xl space-y-8 px-4 py-10 sm:px-6">
-      <header className="space-y-3">
-        <p className="desk-kicker">Operator console</p>
-        <h1 className="font-display text-4xl font-semibold tracking-tight">
-          Review & publish
-        </h1>
-        <p className="max-w-2xl text-[var(--ink-muted)]">
-          Preview the golden{" "}
-          <span className="font-mono text-[var(--ink)]">
-            program_upgrade_in_window
-          </span>{" "}
-          receipt, choose settlement comparison semantics, then publish an
-          immutable digest. Wallet signing for create/settle lands in the next
-          slice.
-        </p>
+      <header className="flex flex-wrap items-start justify-between gap-4">
+        <div className="space-y-3">
+          <p className="desk-kicker">Operator console</p>
+          <h1 className="font-display text-4xl font-semibold tracking-tight">
+            Create · publish · settle
+          </h1>
+          <p className="max-w-2xl text-[var(--ink-muted)]">
+            Server builds unsigned transactions. Your wallet signs locally.
+            Visitors never see this provider — receipt routes stay wallet-free.
+          </p>
+        </div>
+        <WalletMultiButton />
       </header>
 
       <section className="desk-panel space-y-4 p-5">
-        <h2 className="font-display text-xl font-semibold">Settlement stance</h2>
+        <h2 className="font-display text-xl font-semibold">1. Anchor market</h2>
+        <p className="text-sm text-[var(--ink-muted)]">
+          Requires a configured server RPC (`SOLANA_RPC_URL`) and a live cluster
+          with the Resolution Desk program + target Loader-v3 accounts.
+          {connected && publicKey ? (
+            <>
+              {" "}
+              Fee payer:{" "}
+              <span className="font-mono text-[var(--cyan)]">
+                {publicKey.toBase58()}
+              </span>
+            </>
+          ) : (
+            " Connect a wallet to continue."
+          )}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="resolver">Resolver (defaults to connected wallet)</label>
+            <input
+              id="resolver"
+              value={resolver}
+              onChange={(e) => setResolver(e.target.value)}
+              placeholder="base58 pubkey"
+            />
+          </div>
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="targetProgram">Target program</label>
+            <input
+              id="targetProgram"
+              value={targetProgram}
+              onChange={(e) => setTargetProgram(e.target.value)}
+              placeholder="Loader-v3 program address"
+            />
+          </div>
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="targetProgramdata">Target ProgramData</label>
+            <input
+              id="targetProgramdata"
+              value={targetProgramdata}
+              onChange={(e) => setTargetProgramdata(e.target.value)}
+              placeholder="linked ProgramData address"
+            />
+          </div>
+          <div className="desk-field">
+            <label htmlFor="marketId">Market id</label>
+            <input
+              id="marketId"
+              value={marketId}
+              onChange={(e) => setMarketId(e.target.value)}
+            />
+          </div>
+          <div className="desk-field">
+            <label htmlFor="capturedDeploySlot">Captured deploy slot</label>
+            <input
+              id="capturedDeploySlot"
+              value={capturedDeploySlot}
+              onChange={(e) => setCapturedDeploySlot(e.target.value)}
+            />
+          </div>
+          <div className="desk-field">
+            <label htmlFor="startSlot">Opening slot S</label>
+            <input
+              id="startSlot"
+              value={startSlot}
+              onChange={(e) => setStartSlot(e.target.value)}
+            />
+          </div>
+          <div className="desk-field">
+            <label htmlFor="endSlot">Cutoff C</label>
+            <input
+              id="endSlot"
+              value={endSlot}
+              onChange={(e) => setEndSlot(e.target.value)}
+            />
+          </div>
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="ruleHash">Rule hash</label>
+            <input
+              id="ruleHash"
+              value={ruleHash}
+              onChange={(e) => setRuleHash(e.target.value)}
+            />
+          </div>
+        </div>
+        <button
+          type="button"
+          className="desk-btn desk-btn-primary"
+          disabled={createState.status === "progress"}
+          onClick={() => void onCreateMarket()}
+        >
+          {createState.status === "progress"
+            ? createState.step
+            : "Build & sign create_market"}
+        </button>
+        {createState.status === "error" ? (
+          <p role="alert" className="font-mono text-sm text-[var(--danger)]">
+            {createState.message}
+          </p>
+        ) : null}
+        {createState.status === "ready" ? (
+          <p role="status" className="font-mono text-sm text-[var(--signal)]">
+            Created · sig {createState.signature}
+            {createState.marketAddress
+              ? ` · market ${createState.marketAddress}`
+              : ""}
+          </p>
+        ) : null}
+      </section>
+
+      <section className="desk-panel space-y-4 p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-xl font-semibold">2. Publish receipt</h2>
+          <div className="flex flex-wrap gap-2">
+            <StatusChip label={preview.receipt_core.evaluation.verdict} />
+            {preview.settlement_observation ? (
+              <StatusChip label={preview.settlement_observation.comparison} />
+            ) : null}
+          </div>
+        </div>
         <div className="flex flex-wrap gap-2">
           {(
             [
-              ["MATCH", "Evidence YES · settle YES"],
-              ["MISMATCH", "Staged: evidence YES · settle NO"],
-              ["PENDING", "Unsettled market"],
+              ["MATCH", "MATCH"],
+              ["MISMATCH", "Staged MISMATCH"],
+              ["PENDING", "PENDING"],
             ] as const
           ).map(([value, label]) => (
             <button
@@ -96,46 +361,7 @@ export default function OperatorPage() {
             </button>
           ))}
         </div>
-        {comparison === "MISMATCH" ? (
-          <p
-            role="status"
-            className="border border-[var(--warn)]/40 bg-[var(--warn-dim)] px-3 py-2 font-mono text-xs text-[var(--warn)]"
-          >
-            Labeled staged contradiction — not a live archive failure.
-          </p>
-        ) : null}
-      </section>
-
-      <section className="desk-panel space-y-4 p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-xl font-semibold">Evidence preview</h2>
-          <div className="flex flex-wrap gap-2">
-            <StatusChip label={preview.receipt_core.evaluation.verdict} />
-            {preview.settlement_observation ? (
-              <StatusChip label={preview.settlement_observation.comparison} />
-            ) : null}
-          </div>
-        </div>
-        <dl className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <dt className="desk-kicker">Window</dt>
-            <dd className="font-mono text-sm">
-              ({preview.receipt_core.rule.window.start_slot},{" "}
-              {preview.receipt_core.rule.window.end_slot}]
-            </dd>
-          </div>
-          <div>
-            <dt className="desk-kicker">Context slot</dt>
-            <dd className="font-mono text-sm">
-              {preview.receipt_core.evaluation.finalized_context_slot}
-            </dd>
-          </div>
-          <div className="sm:col-span-2">
-            <dt className="desk-kicker">Receipt digest</dt>
-            <dd className="desk-mono">{preview.receipt_hash}</dd>
-          </div>
-        </dl>
-        <div className="desk-divider" />
+        <p className="desk-mono">{preview.receipt_hash}</p>
         <div className="flex flex-wrap gap-3">
           {comparison === "MISMATCH" ? (
             <Link href="/r/demo-mismatch" className="desk-btn desk-btn-primary">
@@ -155,13 +381,6 @@ export default function OperatorPage() {
             Open demo receipt
           </Link>
         </div>
-        {comparison === "MISMATCH" ? (
-          <p className="text-sm text-[var(--ink-muted)]">
-            Settlement sits outside the receipt core digest, so a staged mismatch
-            is served from a labeled demo route instead of overwriting the
-            digest-keyed store.
-          </p>
-        ) : null}
         {publish.status === "error" ? (
           <p
             role="alert"
@@ -181,6 +400,63 @@ export default function OperatorPage() {
             <Link className="underline" href={publish.path}>
               {publish.path}
             </Link>
+          </p>
+        ) : null}
+      </section>
+
+      <section className="desk-panel space-y-4 p-5">
+        <h2 className="font-display text-xl font-semibold">3. Settle market</h2>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="marketAddress">Market PDA</label>
+            <input
+              id="marketAddress"
+              value={marketAddress}
+              onChange={(e) => setMarketAddress(e.target.value)}
+              placeholder="filled after create, or paste"
+            />
+          </div>
+          <div className="desk-field sm:col-span-2">
+            <label htmlFor="receiptHashSettle">Receipt hash</label>
+            <input
+              id="receiptHashSettle"
+              value={receiptHash}
+              onChange={(e) => setReceiptHash(e.target.value)}
+            />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {(["YES", "NO"] as const).map((outcome) => (
+            <button
+              key={outcome}
+              type="button"
+              className={`desk-btn ${
+                settleOutcome === outcome ? "desk-btn-primary" : "desk-btn-ghost"
+              }`}
+              onClick={() => setSettleOutcome(outcome)}
+            >
+              Settle {outcome}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          className="desk-btn desk-btn-primary"
+          disabled={settleState.status === "progress"}
+          onClick={() => void onSettle()}
+        >
+          {settleState.status === "progress"
+            ? settleState.step
+            : "Build & sign settle"}
+        </button>
+        {settleState.status === "error" ? (
+          <p role="alert" className="font-mono text-sm text-[var(--danger)]">
+            {settleState.message}
+          </p>
+        ) : null}
+        {settleState.status === "ready" ? (
+          <p role="status" className="font-mono text-sm text-[var(--signal)]">
+            Settled · sig {settleState.signature}
           </p>
         ) : null}
       </section>

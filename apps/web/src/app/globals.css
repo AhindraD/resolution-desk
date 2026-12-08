@@ -321,3 +321,39 @@ a {
   );
   animation: desk-scan 7s linear infinite;
 }
+
+/* Wallet adapter — keep operator chrome on the dark desk theme */
+.wallet-adapter-button {
+  background: var(--signal) !important;
+  color: #03140c !important;
+  border-radius: 0 !important;
+  font-family: var(--font-body) !important;
+  font-weight: 600 !important;
+  height: 2.5rem !important;
+}
+
+.wallet-adapter-button:not([disabled]):hover {
+  background: #3ff5ad !important;
+}
+
+.wallet-adapter-modal-wrapper {
+  background: rgba(3, 5, 7, 0.82) !important;
+}
+
+.wallet-adapter-modal {
+  background: var(--panel) !important;
+  border: 1px solid var(--line-strong) !important;
+  border-radius: 0 !important;
+  font-family: var(--font-body) !important;
+}
+
+.wallet-adapter-modal-title {
+  color: var(--ink) !important;
+  font-family: var(--font-display) !important;
+}
+
+.wallet-adapter-modal-list .wallet-adapter-button {
+  background: var(--void-elevated) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--line) !important;
+}

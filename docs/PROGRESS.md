@@ -178,11 +178,24 @@
 - Evidence paths and finalized transaction signatures: golden fixture digests only (no on-chain create/settle from UI yet)
 - Browser or live checks: Playwright Chromium operator/visitor contexts — PASS
 - Known gaps:
-  - Operator wallet create_market / settle transaction builders not wired
-  - Live RPC re-verify on receipt page not yet (browser hash recompute only)
+  - Live create/settle against disposable validator still open (tx builders + wallet UI landed; need funded local rehearsal)
+  - Live RPC re-verify on receipt page not yet (browser hash recompute + market decode API only)
   - Full accessibility / keyboard audit still open
-- Next action: Wire unsigned create/settle tx helpers + local validator smoke for operator signing
+- Next action: Local validator rehearsal — deploy program, create/upgrade target, operator sign create+settle, refresh receipt comparison
+
+### CP-05 · Operator tx builders (this slice)
+
+- Status: `IN_PROGRESS` (builders + wallet UI verified offline)
+- Requirement IDs: `RD-01`, `RD-04`, `RD-06`
+- Changed files: `apps/web/src/lib/desk/**`, `apps/web/src/app/api/markets/**`, operator wallet provider/UI, IDL check-in, Solana client deps
+- Exact commands, exit codes, test counts:
+  - `pnpm test:unit` → **64 passed** / 14 files — PASS
+  - `pnpm --filter @resolution-desk/web build` → exit 0 — PASS
+  - `pnpm test:e2e` → **4 passed** — PASS
+  - `POST /api/markets/create-tx` without RPC → `503 RPC_NOT_CONFIGURED` — PASS
+- Browser or live checks: wallet provider scoped to `/operator` only; visitor `/r/*` unchanged
+- Next action: validator smoke with real signatures
 
 ## Next action
 
-**CP-05 continued**: Operator wallet/signing for create + settle against local program; keep UI dark desk theme.
+**CP-05 continued**: Disposable `solana-test-validator` create → upgrade → settle → receipt comparison.
