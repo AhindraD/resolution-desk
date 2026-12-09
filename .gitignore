@@ -31,3 +31,4 @@ programs/**/target/deploy/*-keypair.json
 *.tsbuildinfo
 .vscode/
 .idea/
+**/AGENTS.md
