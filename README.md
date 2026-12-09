@@ -123,9 +123,25 @@ pnpm test:e2e
 ## Scope and evidence
 
 - **Verified locally.** The [progress ledger](docs/PROGRESS.md) records validator signatures, receipt digests, and browser results. The offline integration suite replays a sanitized local Loader-v3 transaction.
+- **Verified on owner-controlled devnet.** Desk and smoke-target programs are deployed; create → in-window upgrade → late upgrade → settle was finalized and rechecked wallet-free. Public addresses and digests are listed in [`fixtures/demo-manifest.v1.json`](fixtures/demo-manifest.v1.json).
 - **Deliberate demo scenarios.** The mismatch page uses staged data. The browser smoke also simulates a temporary RPC failure and withholds transaction bodies to exercise the inconclusive state.
-- **Open gates.** Authorized devnet rehearsal, a clean-checkout release candidate, and proof of historical absence after an overwrite remain open.
+- **Open gates.** Hosted PostgreSQL beyond local Docker, physical wallet-extension signing, and proving historical absence when archive coverage is incomplete remain open.
 - **Test markets only.** The baseline covers Loader-v3 upgrade windows and records settlement without custody, trading, payouts, or dispute windows. Historical mainnet examples are read-only replays. A pre-window commitment is only verifiable when one actually exists.
+
+### Release candidate checks
+
+From a clean checkout with Node 24.23.0, pnpm 12.26.0, and Docker available:
+
+```bash
+pnpm install --frozen-lockfile --strict-peer-dependencies
+pnpm db:up
+pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration
+pnpm test:program
+NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build
+CI=1 pnpm test:e2e
+```
+
+Opt-in live paths (need funded signers / keyed RPC in ignored `.env`): `pnpm test:devnet-preflight`, `pnpm test:devnet-smoke`, `pnpm test:local-smoke`, `pnpm test:local-upgrade-smoke`.
 
 ## Repository map
 

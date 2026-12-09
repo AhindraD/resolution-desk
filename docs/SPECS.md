@@ -143,7 +143,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 | `packages/verifier/` | Schemas, hashing, decoders, coverage, verdicts, settlement comparison | CP-03: Loader-v3 decode, RPC parse, decision table, collector |
 | `programs/resolution_desk/` | Rule commitment and test-market settlement | CP-04: create_market/settle + LiteSVM tests |
 | `apps/web/` | Operator flow, `/r/[id]`, RPC facade, PostgreSQL receipt store | CP-05 verified; local Docker Postgres via `pnpm db:up` |
-| `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | Directories reserved |
+| `scripts/` and `fixtures/` | Setup, rehearsal, sanitized manifests | `fixtures/demo-manifest.v1.json` registers live vs staged demo evidence |
 | `tests/` | Unit, integration, program, browser, opt-in live smoke | Unit tests live beside packages; integration stub ready |
 
 ## Configuration (placeholder names only)

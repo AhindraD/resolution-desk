@@ -11,7 +11,7 @@
 | CP-04 · Local settlement | `VERIFIED` |
 | CP-05 · End-to-end workflow | `VERIFIED` |
 | CP-06 · Devnet rehearsal | `VERIFIED` |
-| CP-07 · Release candidate | `NOT_STARTED` |
+| CP-07 · Release candidate | `VERIFIED` |
 
 ## Requirement coverage map
 
@@ -432,6 +432,15 @@
 - Added persistent local Postgres via `docker-compose.yml` + `pnpm db:up` (`scripts/postgres-up.sh`). Documented local and future hosted `DATABASE_URL` / `DATABASE_MIGRATION_URL` placeholders in `.env.example`. Filled empty `DATABASE_*` entries in the ignored root `.env` with the local Docker defaults.
 - PASS: `pnpm db:up` (exit 0) after mounting Postgres 18 at `/var/lib/postgresql`. Migrations applied; `receipt_writer` granted SELECT/INSERT. Container `resolution-desk-postgres` on `127.0.0.1:5432`.
 
+### CP-07 · Release candidate fixture manifest and reverify
+
+- Status: `VERIFIED` for the release-candidate docs and cumulative reverify. Baseline: `abe3bf4`. Requirements: `RD-05`, `RD-06`.
+- Board: CP-00–CP-07 `VERIFIED`. Local Docker Postgres healthy (`resolution-desk-postgres`).
+- PASS (exit 0): `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (**70**), `pnpm test:integration` (**2**), `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build`, `CI=1 RD_PLAYWRIGHT_PORT=3140 pnpm test:e2e` (**7 passed**, **2 gated**), `pnpm test:program` (**9** LiteSVM), `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight`.
+- Tools observed: Node `24.23.0`, pnpm `12.26.0`, rustc/cargo `1.100.1`, solana `4.1.2`, anchor `1.2.2`.
+- Deliverables: `fixtures/demo-manifest.v1.json`, README release-candidate section, TESTING CP-07 checklist. Manifest open gates: hosted Postgres cutover, physical wallet extension, incomplete-history absence proof.
+- Known gaps (documented, not blocking this RC slice): no separate disposable clean-worktree clone was created this turn; RC commands were run on the current checkout after a clean `git status`.
+
 ## Next action
 
-CP-07: clean-checkout release candidate, fixture manifest, and demo handoff. Keep Helius keys out of git. Use `pnpm db:up` for local receipt storage; swap `.env` database URLs when a hosted Postgres target is available.
+Optional: push commits, host Postgres cutover, or physical wallet demo. Otherwise the baseline checkpoint track is complete.

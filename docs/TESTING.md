@@ -138,6 +138,15 @@ The opt-in operator test publishes a receipt with an evidence verdict of NO for 
 
 From a clean checkout with Node 24.23.0 and pnpm 12.26.0, run `pnpm install --frozen-lockfile --strict-peer-dependencies` at the workspace root. Test `pnpm --dir apps/web run build` before `pnpm run build` so a previously compiled verifier cannot mask a dependency ordering error. The web build compiles the verifier workspace package before starting Next.js. Keep the workspace root and `packages/verifier` in the build checkout.
 
+### CP-07 release candidate checklist
+
+1. Follow the README quick start and release-candidate commands without relying on prior chat context.
+2. Confirm `fixtures/demo-manifest.v1.json` lists live vs staged entries and open gates.
+3. Run `pnpm db:up` for local receipt storage (or disposable `with-test-postgres` via e2e scripts).
+4. Run lint, typecheck, unit, integration, program, build, and e2e. Record counts in `docs/PROGRESS.md`.
+5. Opt-in: `pnpm test:devnet-preflight` / `pnpm test:devnet-smoke` only with ignored `.env` credentials.
+6. Spot-check `/`, `/r/demo`, `/r/demo-mismatch` for console errors and no leaked API keys in network responses.
+
 ## PostgreSQL receipt storage
 
 Set `DATABASE_MIGRATION_URL` in the shell to the schema owner connection and run `pnpm db:migrate`. On the migrated database, grant the pre-created runtime login only the required rights. For example, with runtime login `receipt_writer` and database `resolution_desk`:

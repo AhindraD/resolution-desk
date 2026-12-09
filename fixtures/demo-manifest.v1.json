@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "product": "resolution-desk",
+  "generated_for": "CP-07 release candidate",
+  "cluster": {
+    "label": "devnet",
+    "genesis_hash": "EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG"
+  },
+  "programs": {
+    "resolution_desk": "AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp",
+    "resolution_desk_programdata": "3WXBybyyvfZJ1JeWSA7NZVMq5shb52FmDKrCEdTu8Ht7",
+    "smoke_target": "Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf",
+    "smoke_target_programdata": "Bcd87s959LJydmp9FKrYWzQwoQRU4DBovK7rWz8WgQdK",
+    "upgrade_authority": "8pQhmSXNs21c1jn8GFbR1WPmVHFE2EUTefa4myAopEze"
+  },
+  "entries": [
+    {
+      "id": "DEMO-01-devnet-match",
+      "label": "In-window upgrade then YES settlement",
+      "network": "devnet",
+      "staged": false,
+      "live": true,
+      "demo_scenario": "DEMO-01",
+      "expected_verdict": "YES",
+      "expected_comparison": "MATCH",
+      "receipt_hash": "8e74f814b84891ce971557eb2b2144d6a029560e5d15c6700d2c2cda0689ef94",
+      "signatures": {
+        "create_market": "BignbEsyygAJsEgNBiB94BAD522gu56Exd5pwjSMtxTSSPJtBaihoFNvzfun1F93JPKfrQ9CVHa9DTLhargrpZs",
+        "qualifying_upgrade": "2y9w8Z5fJ2WhP3dN5s6xNqEQVATsroKghPbe9WCQcr4zowAJh4GqsprBuJjrwjktM1yhShM7aHg7sLgoGPmzFC6P",
+        "late_upgrade": "2xqUQ49oAxcfGFQns4fq9shdtp9heJAfhUdaprZk6inadmscHAyTTzSjiiNPgtfKViac7H3NhPWvKCQAHCuWeHky",
+        "settle": "5sZkQJoqkVqaBdcRcqLvESZzvZ3eiA8rMmUw4tAie3T5Y6K1RdCocH439cshMDYaCVwi2zUwsThPytLWTaA25e6U"
+      },
+      "artifact_dir": "test-output/devnet-market.V4MKmF",
+      "notes": "Recorded by pnpm test:devnet-smoke against Helius-backed RPC. Wallet-free Chromium live-receipt.spec.ts passed MATCH and staged incomplete-history INCONCLUSIVE."
+    },
+    {
+      "id": "DEMO-02-late-upgrade-context",
+      "label": "Late upgrade after qualifying in-window upgrade",
+      "network": "devnet",
+      "staged": false,
+      "live": true,
+      "demo_scenario": "DEMO-02",
+      "expected_verdict": "YES",
+      "related_entry": "DEMO-01-devnet-match",
+      "signatures": {
+        "qualifying_upgrade": "2y9w8Z5fJ2WhP3dN5s6xNqEQVATsroKghPbe9WCQcr4zowAJh4GqsprBuJjrwjktM1yhShM7aHg7sLgoGPmzFC6P",
+        "late_upgrade": "2xqUQ49oAxcfGFQns4fq9shdtp9heJAfhUdaprZk6inadmscHAyTTzSjiiNPgtfKViac7H3NhPWvKCQAHCuWeHky"
+      },
+      "notes": "Same market as DEMO-01. Current ProgramData alone is not enough; historical qualifying upgrade remains the YES basis."
+    },
+    {
+      "id": "DEMO-03-staged-mismatch-ui",
+      "label": "Built-in staged contradiction receipt",
+      "network": "demo",
+      "staged": true,
+      "live": false,
+      "demo_scenario": "DEMO-03",
+      "route": "/r/demo-mismatch",
+      "expected_verdict": "YES",
+      "expected_comparison": "MISMATCH",
+      "notes": "Static demo data. Evidence YES, resolver NO. Not a live chain record."
+    },
+    {
+      "id": "DEMO-match-ui",
+      "label": "Built-in matching demo receipt",
+      "network": "demo",
+      "staged": true,
+      "live": false,
+      "demo_scenario": "DEMO-01",
+      "route": "/r/demo",
+      "expected_comparison": "MATCH",
+      "notes": "Static demo data for the matching UI path."
+    },
+    {
+      "id": "local-loader-v3-recording",
+      "label": "Sanitized local Loader-v3 upgrade transaction",
+      "network": "local-recorded",
+      "staged": false,
+      "live": false,
+      "fixture": "fixtures/local-loader-v3-upgrade.json",
+      "notes": "Offline integration replay only. No private keys."
+    },
+    {
+      "id": "golden-v1-hashes",
+      "label": "Golden rule and receipt digests",
+      "network": "synthetic",
+      "staged": false,
+      "live": false,
+      "fixture": "packages/verifier/fixtures/golden-v1.json",
+      "notes": "RFC 8785 + SHA-256 Node/browser parity vectors."
+    }
+  ],
+  "open_gates": [
+    "Hosted PostgreSQL cutover beyond local Docker Compose",
+    "Physical browser-extension wallet rehearsal",
+    "Proof of historical absence after overwrite remains conservative / INCONCLUSIVE when coverage is incomplete"
+  ]
+}
