@@ -18,6 +18,7 @@
     "test:devnet-smoke": "bash scripts/devnet-market-smoke.sh",
     "test:local-smoke": "bash scripts/local-market-smoke.sh",
     "test:local-upgrade-smoke": "bash scripts/local-upgrade-smoke.sh",
+    "db:up": "bash scripts/postgres-up.sh",
     "db:generate": "pnpm --filter @resolution-desk/web db:generate",
     "db:migrate": "pnpm --filter @resolution-desk/web db:migrate",
     "db:import-sqlite": "pnpm --filter @resolution-desk/web db:import-sqlite",

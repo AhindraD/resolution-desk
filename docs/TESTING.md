@@ -148,7 +148,16 @@ GRANT USAGE ON SCHEMA public TO receipt_writer;
 GRANT SELECT, INSERT ON TABLE public.receipts TO receipt_writer;
 ```
 
-Use a separate non-owner runtime login. Start the app with the runtime URL in `DATABASE_URL`. For a temporary local app, run `pnpm build` and then `bash scripts/with-test-postgres.sh pnpm start`. Docker is required for the disposable PostgreSQL wrapper used by `pnpm test:integration`, `pnpm test:e2e`, and the local validator smokes. The wrapper binds to loopback on a free port and removes its database container when the test exits.
+Use a separate non-owner runtime login. Start the app with the runtime URL in `DATABASE_URL`.
+
+For a persistent local instance, run `pnpm db:up` (Docker Compose service `postgres`, container `resolution-desk-postgres`, loopback `127.0.0.1:5432`). Defaults match `.env.example`:
+
+- `DATABASE_URL=postgresql://receipt_writer:resolution_desk_local_runtime@127.0.0.1:5432/resolution_desk`
+- `DATABASE_MIGRATION_URL=postgresql://postgres:resolution_desk_local_admin@127.0.0.1:5432/resolution_desk`
+
+Keep the same variable names for a future hosted cutover; replace host, users, and passwords, and prefer `sslmode=require` on public networks. Never commit real deploy credentials.
+
+For a temporary local app without Compose, run `pnpm build` and then `bash scripts/with-test-postgres.sh pnpm start`. Docker is also required for the disposable PostgreSQL wrapper used by `pnpm test:integration`, `pnpm test:e2e`, and the local validator smokes. That wrapper binds to loopback on a free port and removes its database container when the test exits.
 
 To move an existing file, set `DATABASE_URL` to the migrated database and run `pnpm db:import-sqlite /absolute/path/to/receipts.sqlite`. The command reads the original file in read-only mode. A bad row rolls back the import, and repeated imports skip existing digests. Verify a known receipt URL before switching traffic.
 

@@ -1,0 +1,25 @@
+# Persistent local PostgreSQL for receipt publication.
+# Disposable test runs still use scripts/with-test-postgres.sh.
+services:
+  postgres:
+    image: postgres:18-alpine@sha256:4239b4eefbca93fc6c8acc998198c6fdccfdf74d1c05f4aebf882998bdc01411
+    container_name: resolution-desk-postgres
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:5432:5432"
+    environment:
+      POSTGRES_DB: resolution_desk
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: resolution_desk_local_admin
+    volumes:
+      # Postgres 18 images expect the mount at /var/lib/postgresql (versioned data dir inside).
+      - resolution_desk_pg:/var/lib/postgresql
+      - ./scripts/postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d resolution_desk"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  resolution_desk_pg:

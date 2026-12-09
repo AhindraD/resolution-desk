@@ -9,7 +9,7 @@
 | CP-02 · Rule and receipt library | `VERIFIED` |
 | CP-03 · Evidence evaluator | `VERIFIED` |
 | CP-04 · Local settlement | `VERIFIED` |
-| CP-05 · End-to-end workflow | `IN_PROGRESS` |
+| CP-05 · End-to-end workflow | `VERIFIED` |
 | CP-06 · Devnet rehearsal | `VERIFIED` |
 | CP-07 · Release candidate | `NOT_STARTED` |
 
@@ -425,6 +425,13 @@
 - PASS: Chromium `live-receipt.spec.ts` (1) — wallet-free retry, MATCH, staged incomplete-history INCONCLUSIVE path.
 - Earlier attempts: receipt storage wiped by `.env` (fixed); Playwright 5s recheck timeout on Helius (raised); transient `EVALUATION_UNAVAILABLE` 503 (retried).
 
+### CP-05 · Board close-out and local Docker Postgres
+
+- Status: `VERIFIED` for the CP-05 board. Baseline: `d2439b1`. Requirements: `RD-03`, `RD-05`, `RD-06`.
+- Marked CP-05 `VERIFIED` after local validator/browser slices, landing demo matrix, and the verified CP-06 Helius rehearsal. Remaining clean-checkout and fixture-manifest work stays under CP-07. Physical wallet extension rehearsal remains optional/out of automated gates.
+- Added persistent local Postgres via `docker-compose.yml` + `pnpm db:up` (`scripts/postgres-up.sh`). Documented local and future hosted `DATABASE_URL` / `DATABASE_MIGRATION_URL` placeholders in `.env.example`. Filled empty `DATABASE_*` entries in the ignored root `.env` with the local Docker defaults.
+- PASS: `pnpm db:up` (exit 0) after mounting Postgres 18 at `/var/lib/postgresql`. Migrations applied; `receipt_writer` granted SELECT/INSERT. Container `resolution-desk-postgres` on `127.0.0.1:5432`.
+
 ## Next action
 
-CP-07: clean-checkout release candidate, fixture manifest, and demo handoff. Keep Helius keys out of git. PostgreSQL deployment cutover still needs a non-test target if claimed.
+CP-07: clean-checkout release candidate, fixture manifest, and demo handoff. Keep Helius keys out of git. Use `pnpm db:up` for local receipt storage; swap `.env` database URLs when a hosted Postgres target is available.

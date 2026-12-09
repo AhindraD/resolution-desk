@@ -77,16 +77,24 @@ Keep the full pnpm workspace available when building. Both the root build and `p
 
 Open [the landing page](http://127.0.0.1:3000/) or go straight to the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch). The built-in demo receipts work without RPC configuration.
 
-Demo links work without a database. To publish and look up live receipts, migrate a PostgreSQL database with `DATABASE_MIGRATION_URL` set in the migration process, then start the app with `DATABASE_URL` set to a least-privilege runtime connection. Both URLs stay server-side.
+Demo links work without a database. To publish and look up live receipts, run a PostgreSQL instance and set both server-side URLs from `.env.example`.
+
+Local Docker (persistent volume on loopback `:5432`):
+
+```bash
+pnpm db:up
+```
+
+That starts `resolution-desk-postgres`, migrates the schema, and grants the least-privilege `receipt_writer` role. Copy the `DATABASE_URL` / `DATABASE_MIGRATION_URL` values from `.env.example` into your ignored root `.env` (and keep the same names for a future hosted instance, swapping host and passwords only).
 
 ```bash
 pnpm db:migrate
 pnpm db:import-sqlite /absolute/path/to/receipts.sqlite # only when transferring an existing store
 ```
 
-The importer opens the old file read-only, preserves receipt digests and publication timestamps, and skips digests already present. See the [database setup](docs/TESTING.md#postgresql-receipt-storage) for exact role grants and the disposable local workflow.
+The importer opens the old file read-only, preserves receipt digests and publication timestamps, and skips digests already present. See the [database setup](docs/TESTING.md#postgresql-receipt-storage) for exact role grants, disposable test Postgres, and deploy placeholders.
 
-For manual operator use, copy `.env.example` to `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
+For manual operator use, copy `.env.example` to the ignored root `.env` and/or `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
 
 ### Rehearse the full lifecycle
 
