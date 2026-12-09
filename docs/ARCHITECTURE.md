@@ -6,6 +6,10 @@
 
 This document describes how Resolution Desk turns a pre-window rule, finalized Solana evidence, and resolver settlement into a wallet-free, independently checkable receipt.
 
+## Hosted demo
+
+Vercel serves the Next.js UI and Node route handlers. Neon hosts the PostgreSQL receipt store, and the server reads Solana devnet through the configured primary and archive RPC URLs. The operator wallet uses a public devnet endpoint for signing and sending. Wallet-free receipt visitors stay on the same-origin verification API. The program and test-market records are on devnet. See the [hosted checks](TESTING.md#hosted-vercel-and-neon-smoke) for current deployment evidence.
+
 ## System context
 
 ```mermaid
@@ -37,7 +41,7 @@ sequenceDiagram
   Op->>Prog: settle (YES/NO + receipt hash)
   Vis->>Store: fetch receipt by id/digest
   Vis->>Ver: recompute hashes and checks
-  Vis-->>Vis: MATCH / MISMATCH / PENDING / INCONCLUSIVE
+  Vis-->>Vis: MATCH / MISMATCH / PENDING / UNVERIFIABLE
 ```
 
 ## Component view

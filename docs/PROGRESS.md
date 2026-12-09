@@ -441,6 +441,13 @@
 - Deliverables: `fixtures/demo-manifest.v1.json`, README release-candidate section, TESTING CP-07 checklist. Manifest open gates: hosted Postgres cutover, physical wallet extension, incomplete-history absence proof.
 - Known gaps (documented, not blocking this RC slice): no separate disposable clean-worktree clone was created this turn; RC commands were run on the current checkout after a clean `git status`.
 
+### Hosted preview and README refresh
+
+- Status: `VERIFIED` for the deployed preview captures. Hosted real receipt verification remains open. Baseline: `9cb261b`. Requirements: RD-03, RD-05, RD-06.
+- PASS (exit 0): `pnpm build`. Checked deployed landing and staged mismatch at 1440 × 900 and 390 × 920 in Chromium. Both URLs returned HTTP 200 and both sizes fit without browser errors. The four captures use `docs/assets/*-live.webp`; the previous previews remain in place.
+- PASS: Direct Neon inspection verified the migrated receipt table and the restored receipt digest. FAIL for production lookup: `GET /api/receipts/<demo-manifest-digest>` returned HTTP 503, `RECEIPT_STORAGE_UNAVAILABLE`, while `/api/health` returned HTTP 200. The initial capture attempt for the real receipt could not reach its content. The README captures the staged receipt and links to the evidence manifest for finalized devnet history.
+- Updated the README, architecture, specs, testing guide, and demo manifest to reflect the hosted deployment and remaining checks.
+
 ## Next action
 
-Optional: push commits, host Postgres cutover, or physical wallet demo. Otherwise the baseline checkpoint track is complete.
+Verify the production receipt-store connection and rerun the wallet-free devnet recheck on Vercel. Then rehearse operator signing with a physical browser wallet. The devnet and local baseline checkpoint track is complete.

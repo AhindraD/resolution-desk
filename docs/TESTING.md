@@ -164,11 +164,23 @@ For a persistent local instance, run `pnpm db:up` (Docker Compose service `postg
 - `DATABASE_URL=postgresql://receipt_writer:resolution_desk_local_runtime@127.0.0.1:5432/resolution_desk`
 - `DATABASE_MIGRATION_URL=postgresql://postgres:resolution_desk_local_admin@127.0.0.1:5432/resolution_desk`
 
-Keep the same variable names for a future hosted cutover; replace host, users, and passwords, and prefer `sslmode=require` on public networks. Never commit real deploy credentials.
+For the hosted setup, use the same variable names with Neon connection strings and `sslmode=require`. Keep production credentials out of Git.
 
 For a temporary local app without Compose, run `pnpm build` and then `bash scripts/with-test-postgres.sh pnpm start`. Docker is also required for the disposable PostgreSQL wrapper used by `pnpm test:integration`, `pnpm test:e2e`, and the local validator smokes. That wrapper binds to loopback on a free port and removes its database container when the test exits.
 
 To move an existing file, set `DATABASE_URL` to the migrated database and run `pnpm db:import-sqlite /absolute/path/to/receipts.sqlite`. The command reads the original file in read-only mode. A bad row rolls back the import, and repeated imports skip existing digests. Verify a known receipt URL before switching traffic.
+
+### Hosted Vercel and Neon smoke
+
+The [production app](https://resolution-desk-defi.vercel.app/) uses a Neon PostgreSQL database and Solana devnet. The built-in receipts work independently of hosted storage.
+
+1. In Vercel Production, configure the pooled Neon `DATABASE_URL`, Helius devnet `SOLANA_RPC_URL` and `SOLANA_ARCHIVE_RPC_URL`, `SOLANA_CLUSTER=devnet`, and `SOLANA_GENESIS_HASH=EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`. Browser wallet settings can stay unset for the default public devnet endpoint. Redeploy after updating the environment.
+2. Run `pnpm db:migrate` with `DATABASE_MIGRATION_URL` exported from the shell using a schema-owner connection. Use a direct URL when reachable. The initial schema migration was applied through the pooled endpoint after the direct connection timed out. The Vercel runtime only needs receipt read and insert access.
+3. Open the deployed landing page and the built-in staged receipt in a private browser. Check that both are accessible without Vercel login or a wallet. Inspect the staged label and the YES/NO mismatch.
+4. Fetch the exact digest in the [demo manifest](../fixtures/demo-manifest.v1.json) at `/api/receipts/<digest>`. Expect HTTP 200. Then open `/r/<digest>`, click **Recheck finalized evidence**, and confirm **MATCH** and **receipt digest MATCH**. A green `/api/health` alone does not establish storage or RPC availability.
+5. Run the operator flow in a separate browser with an authorized devnet wallet, then recheck its new receipt without a wallet. Keep the test market on devnet.
+
+December 9, 2026 check: landing and staged mismatch passed in Chromium at 1440 × 900 and 390 × 920. The four README images come from those browser views. The exact devnet receipt API returned HTTP 503 with `RECEIPT_STORAGE_UNAVAILABLE`; its hosted browser recheck and the production wallet-extension pass are still open. The restored devnet receipt was validated and read back using the Neon database connection in WSL.
 
 ### Devnet and archive preflight
 

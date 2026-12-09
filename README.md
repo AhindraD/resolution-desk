@@ -12,21 +12,23 @@
 
 Resolution Desk gives Solana prediction markets a public receipt anyone can open and re-run without a wallet. The receipt shows the rule committed before trading, the verdict derived from finalized chain evidence, and the outcome the authorized resolver actually recorded.
 
-## Start with the disagreement
+## Live preview
 
-Open the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch) after starting the app. The evidence says **YES**. The demo resolver outcome says **NO**. The receipt shows both and marks the comparison **`MISMATCH`**. Then open the [matching demo](http://127.0.0.1:3000/r/demo) to see what agreement looks like.
+[Open Resolution Desk](https://resolution-desk-defi.vercel.app/) · [Staged mismatch](https://resolution-desk-defi.vercel.app/r/demo-mismatch) · [Matching example](https://resolution-desk-defi.vercel.app/r/demo)
 
-Both pages use labeled demo data. The [local validator rehearsal](#rehearse-the-full-lifecycle) runs the real create, evaluate, publish, settle, and recheck path. Its upgrade variant records a qualifying upgrade, adds a second upgrade after cutoff, and still finds the earlier event in finalized history.
+Start with the staged mismatch. The evidence says **YES**, the demo resolver outcome says **NO**, and the receipt shows **`MISMATCH`**. Both example receipts work without a wallet and use labeled demo data.
 
-## A look at the app
+The [devnet rehearsal](fixtures/demo-manifest.v1.json) records a real market, a qualifying upgrade, a second upgrade after cutoff, and finalized settlement. The [local validator rehearsal](#rehearse-the-full-lifecycle) repeats the lifecycle on a disposable test chain.
+
+These four Chromium captures show the deployed landing page and staged receipt at desktop and mobile widths.
 
 ### Desktop
 
 <table>
   <tr><th>Landing page</th><th>Staged mismatch receipt</th></tr>
   <tr>
-    <td><img src="docs/assets/desktop-landing.webp" alt="Desktop Settlement Comparator landing page with Verify a receipt and Open operator actions" width="560" /></td>
-    <td><img src="docs/assets/desktop-receipt.webp" alt="Desktop public receipt showing a labeled staged contradiction and a MISMATCH result" width="560" /></td>
+    <td><img src="docs/assets/desktop-landing-live.webp" alt="Desktop Settlement Comparator landing page with Verify a receipt and Open operator actions" width="560" /></td>
+    <td><img src="docs/assets/desktop-receipt-live.webp" alt="Desktop public receipt showing a labeled staged contradiction and a MISMATCH result" width="560" /></td>
   </tr>
 </table>
 
@@ -35,10 +37,17 @@ Both pages use labeled demo data. The [local validator rehearsal](#rehearse-the-
 <table>
   <tr><th>Landing page</th><th>Staged mismatch receipt</th></tr>
   <tr>
-    <td><img src="docs/assets/mobile-landing.webp" alt="Mobile landing page with stacked actions and a 3D evidence and settlement illustration" width="310" /></td>
-    <td><img src="docs/assets/mobile-receipt.webp" alt="Mobile public receipt showing an evidence verdict of YES and a staged resolver outcome of NO" width="310" /></td>
+    <td><img src="docs/assets/mobile-landing-live.webp" alt="Mobile landing page with stacked actions and a 3D evidence and settlement illustration" width="310" /></td>
+    <td><img src="docs/assets/mobile-receipt-live.webp" alt="Mobile public receipt showing an evidence verdict of YES and a staged resolver outcome of NO" width="310" /></td>
   </tr>
 </table>
+
+<details>
+  <summary>Previous previews</summary>
+
+  [Desktop landing](docs/assets/desktop-landing.webp) · [Desktop receipt](docs/assets/desktop-receipt.webp) · [Mobile landing](docs/assets/mobile-landing.webp) · [Mobile receipt](docs/assets/mobile-receipt.webp)
+
+</details>
 
 ## How it works
 
@@ -77,7 +86,7 @@ Keep the full pnpm workspace available when building. Both the root build and `p
 
 Open [the landing page](http://127.0.0.1:3000/) or go straight to the [staged mismatch](http://127.0.0.1:3000/r/demo-mismatch). The built-in demo receipts work without RPC configuration.
 
-Demo links work without a database. To publish and look up live receipts, run a PostgreSQL instance and set both server-side URLs from `.env.example`.
+Demo links work without a database. Live receipt publication and lookup use `DATABASE_URL`. Drizzle migrations use `DATABASE_MIGRATION_URL`.
 
 Local Docker (persistent volume on loopback `:5432`):
 
@@ -85,14 +94,14 @@ Local Docker (persistent volume on loopback `:5432`):
 pnpm db:up
 ```
 
-That starts `resolution-desk-postgres`, migrates the schema, and grants the least-privilege `receipt_writer` role. Copy the `DATABASE_URL` / `DATABASE_MIGRATION_URL` values from `.env.example` into your ignored root `.env` (and keep the same names for a future hosted instance, swapping host and passwords only).
+That starts `resolution-desk-postgres`, migrates the schema, and grants the least-privilege `receipt_writer` role. Copy the local PostgreSQL values from `.env.example` into your ignored root `.env` and export them before running the app or migration commands.
 
 ```bash
 pnpm db:migrate
 pnpm db:import-sqlite /absolute/path/to/receipts.sqlite # only when transferring an existing store
 ```
 
-The importer opens the old file read-only, preserves receipt digests and publication timestamps, and skips digests already present. See the [database setup](docs/TESTING.md#postgresql-receipt-storage) for exact role grants, disposable test Postgres, and deploy placeholders.
+The importer opens the old file read-only, preserves receipt digests and publication timestamps, and skips digests already present. See the [database setup](docs/TESTING.md#postgresql-receipt-storage) for role grants and disposable test PostgreSQL, or the [hosted checklist](docs/TESTING.md#hosted-vercel-and-neon-smoke) for Vercel + Neon.
 
 For manual operator use, copy `.env.example` to the ignored root `.env` and/or `apps/web/.env.local` and set `SOLANA_RPC_URL`, `SOLANA_CLUSTER`, and `SOLANA_GENESIS_HASH`. Set `NEXT_PUBLIC_SOLANA_CLUSTER=local` before building for the default local wallet endpoint. If you use a custom browser endpoint, keep its URL credential-free. Put private archive credentials in `SOLANA_ARCHIVE_RPC_URL` on the server.
 
@@ -125,7 +134,7 @@ pnpm test:e2e
 - **Verified locally.** The [progress ledger](docs/PROGRESS.md) records validator signatures, receipt digests, and browser results. The offline integration suite replays a sanitized local Loader-v3 transaction.
 - **Verified on owner-controlled devnet.** Desk and smoke-target programs are deployed; create → in-window upgrade → late upgrade → settle was finalized and rechecked wallet-free. Public addresses and digests are listed in [`fixtures/demo-manifest.v1.json`](fixtures/demo-manifest.v1.json).
 - **Deliberate demo scenarios.** The mismatch page uses staged data. The browser smoke also simulates a temporary RPC failure and withholds transaction bodies to exercise the inconclusive state.
-- **Open gates.** Hosted PostgreSQL beyond local Docker, physical wallet-extension signing, and proving historical absence when archive coverage is incomplete remain open.
+- **Hosted status.** The Vercel landing page and built-in receipts are public. The Neon schema and restored receipt were verified directly, but the production API returned `503 RECEIPT_STORAGE_UNAVAILABLE` for that receipt on December 9, 2026. A successful hosted recheck and production browser-wallet rehearsal remain open.
 - **Test markets only.** The baseline covers Loader-v3 upgrade windows and records settlement without custody, trading, payouts, or dispute windows. Historical mainnet examples are read-only replays. A pre-window commitment is only verifiable when one actually exists.
 
 ### Release candidate checks

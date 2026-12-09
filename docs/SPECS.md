@@ -7,7 +7,7 @@ Status: CP-03 evidence evaluator landed. Source of truth for requirements; revis
 - Main track only: one market type, `program_upgrade_in_window`, for an already-deployed Loader-v3 program.
 - Complete lifecycle uses a self-controlled local or authorized-devnet program.
 - Test market records settlement and holds no user funds.
-- Out of baseline: real-money trading, payouts, dispute windows, sponsor integrations, additional market types, public deployment, mainnet writes.
+- Out of baseline: real-money trading, payouts, dispute windows, sponsor integrations, additional market types, and mainnet writes. The public web deployment serves a devnet test-market workflow.
 - Refund/cancellation policy may be described as configured; label it executed only when the venue does it and the app can verify that action.
 - Window wording: after opening slot `S` and at or before cutoff `C`, with `S < upgradeSlot <= C` and `S < C` (exclusive opening boundary).
 
@@ -159,8 +159,7 @@ Required labeled states: progress, retry, invalid, pending, matching, mismatch, 
 
 1. Bounded block-scan strategy for proving historical `NO` (signature paging alone is intentionally insufficient; see DEC-011).
 2. Whether a Memo attestation format is specified in v1 beyond “not a trust root.”
-3. Git initialization and remote hosting workflow (not yet present in the worktree).
-4. Hosted demo target (deferred; public deployment out of baseline).
+3. Hosted receipt storage smoke and production wallet-extension rehearsal (see [testing](TESTING.md#hosted-vercel-and-neon-smoke)).
 
 ### Live receipt verification
 
@@ -180,7 +179,7 @@ Below the hero, “Settlement happens. Proof does not.” pairs a prediction-sty
 
 ### Judge-facing README
 
-The README opens with the labeled disagreement between demo evidence YES and resolver NO, then links to the matching receipt and the disposable-validator rehearsal. It embeds the Settlement Comparator cover and mark, the four-step receipt flow and system architecture as SVG images, and four actual Chromium captures: the landing page and staged mismatch receipt at desktop (1440 × 900) and mobile (390 × 920). Accompanying text describes both diagrams and covers the exclusive opening boundary, finalized evidence, canonical receipt hashing, and settlement authority. The quick start, test commands, and limits distinguish demo, recorded, local-validator, and pending devnet evidence.
+The README links to the deployed landing page, clearly labeled staged and matching receipts, and the verified devnet and disposable-validator rehearsals. It embeds the Settlement Comparator cover and mark, the four-step receipt flow and system architecture as SVG images, and four Chromium captures from the deployed UI for the landing page and staged mismatch at desktop (1440 × 900) and mobile (390 × 920). Previous images remain linked in an archive. Accompanying text describes both diagrams and covers the exclusive opening boundary, finalized evidence, canonical receipt hashing, and settlement authority. The quick start, test commands, and limits distinguish demo, local-validator, finalized devnet, and hosted verification status.
 
 ### PostgreSQL receipt storage
 
