@@ -14,9 +14,7 @@ Resolution Desk gives Solana prediction markets a public receipt anyone can open
 
 ## Technical demo
 
-[![Watch the Resolution Desk technical demo on YouTube](docs/assets/yt-thubnail-resolution-desk-2.jpg)](https://youtu.be/Gm30Ug81-js)
-
-[Watch on YouTube](https://youtu.be/Gm30Ug81-js) · [Download the MP4](docs/demos/resolution-desk-lifecycle-v2.mp4)
+[![Watch the Resolution Desk technical demo on YouTube](https://i.ytimg.com/vi/Gm30Ug81-js/maxresdefault.jpg)](https://www.youtube.com/watch?v=Gm30Ug81-js)
 
 ## Live preview
 
