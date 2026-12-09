@@ -10,7 +10,7 @@
 | CP-03 · Evidence evaluator | `VERIFIED` |
 | CP-04 · Local settlement | `VERIFIED` |
 | CP-05 · End-to-end workflow | `IN_PROGRESS` |
-| CP-06 · Devnet rehearsal | `IN_PROGRESS` |
+| CP-06 · Devnet rehearsal | `VERIFIED` |
 | CP-07 · Release candidate | `NOT_STARTED` |
 
 ## Requirement coverage map
@@ -398,6 +398,33 @@
 - Evidence: `test-output/devnet-deploy.OvlbG7`. Public Ankr devnet required an API key. After cooldown, public devnet RPC confirmed at finalized slot 530937913 that both program accounts remained absent. The payer had 2.626305525 devnet SOL. The Loader-v3 buffer `BFhx1Ann8r32Ktae283prvRHQDvt1rSfiHkxbt9qayQo` held 0.373614475 devnet SOL. A read-only comparison found 48,921 bytes different from the local 144,920-byte ELF. The buffer is partial and reusable with the retained signer. Signed market rehearsal NOT RUN.
 - Before retrying, read the finalized Resolution Desk program and saved buffer on a devnet endpoint with available capacity. If the program already finalized, verify its authority and continue with the target. If a compatible buffer exists, resume using that same buffer signer.
 
+### CP-06 · Resolution Desk program finalized on public devnet
+
+- Status: `IN_PROGRESS`. Baseline: `1e42793`. Requirements: `RD-01`, `RD-05`, `RD-06`.
+- Resumed the retained Loader-v3 buffer `BFhx1Ann8r32Ktae283prvRHQDvt1rSfiHkxbt9qayQo` against `test-output/sbpf-v3/resolution_desk.so` with paced `solana program deploy --buffer … --use-rpc` retries on `https://api.devnet.solana.com`. Buffer ELF prefix advanced from ~14,168 → ~143,698 matching bytes across attempts, then finalized.
+- PASS: finalized Resolution Desk program `AAjg3DUSPvso2uZ9LHtau28U5PjgJuhDjdHfdrxWg8fp`. ProgramData `3WXBybyyvfZJ1JeWSA7NZVMq5shb52FmDKrCEdTu8Ht7`. Authority `8pQhmSXNs21c1jn8GFbR1WPmVHFE2EUTefa4myAopEze`. Last deployed slot `530991248`. Data length `144920`. Artifacts: `test-output/devnet-resume.fESZf8`.
+- PASS: `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` — genesis `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`, finalized slot `530991429`, executable Desk program, archive sample signature `5ET7isskWX757NjEo5h46tVoh5NafFhvutFMcAVWFoDq8vHWfuMyaKyZD59iNE7Li9RL9nKSMDP2wbQvR7o59yBd`.
+- Smoke-target deploy and signed create/upgrade/settle rehearsal: IN PROGRESS / NOT RUN.
+
+### CP-06 · Smoke-target finalized via Helius RPC
+
+- Status: `IN_PROGRESS`. Baseline: `1e42793`. Requirements: `RD-01`, `RD-05`, `RD-06`.
+- Loaded owner-provided `SOLANA_RPC_URL` from local ignored `.env` (host `devnet.helius-rpc.com`, api-key present, value not recorded). Genesis matched public devnet `EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG`.
+- PASS: smoke-target `Gu45kNgK4nLpVBrhHCbZKCBzxQe3H5FyjnLyMJfiUTf` finalized on attempt 1 through retained buffer `H4WFnb99pGpbAJf7Uh8Hm72jsLnvJ5jaaQ3S8ViGWvWo`. ProgramData `Bcd87s959LJydmp9FKrYWzQwoQRU4DBovK7rWz8WgQdK`. Authority `8pQhmSXNs21c1jn8GFbR1WPmVHFE2EUTefa4myAopEze`. Last deployed slot `531009997`. Artifacts: `test-output/devnet-target.EIIHsR`.
+- Public-RPC target loop previously failed/killed (`Max retries exceeded`, exit 15). Helius write path completed in ~19s.
+### CP-06 · Signed Helius create/upgrade/settle rehearsal
+
+- Status: `VERIFIED`. Baseline: `1e42793`. Requirements: `RD-01`–`RD-06`.
+- Added `scripts/devnet-market-smoke.sh` (loads ignored `.env` `SOLANA_RPC_URL`, disposable Postgres, production web). Extended `local-market-smoke.mjs` with configurable windows/retries and longer live-receipt recheck timeout.
+- PASS: `bash scripts/devnet-market-smoke.sh` (exit 0). RPC host `devnet.helius-rpc.com` (api-key not recorded). Artifacts: `test-output/devnet-market.V4MKmF`.
+- Finalized create `BignbEsyygAJsEgNBiB94BAD522gu56Exd5pwjSMtxTSSPJtBaihoFNvzfun1F93JPKfrQ9CVHa9DTLhargrpZs`
+- In-window upgrade `2y9w8Z5fJ2WhP3dN5s6xNqEQVATsroKghPbe9WCQcr4zowAJh4GqsprBuJjrwjktM1yhShM7aHg7sLgoGPmzFC6P`
+- Late upgrade `2xqUQ49oAxcfGFQns4fq9shdtp9heJAfhUdaprZk6inadmscHAyTTzSjiiNPgtfKViac7H3NhPWvKCQAHCuWeHky`
+- Settle `5sZkQJoqkVqaBdcRcqLvESZzvZ3eiA8rMmUw4tAie3T5Y6K1RdCocH439cshMDYaCVwi2zUwsThPytLWTaA25e6U`
+- Published receipt `8e74f814b84891ce971557eb2b2144d6a029560e5d15c6700d2c2cda0689ef94`
+- PASS: Chromium `live-receipt.spec.ts` (1) — wallet-free retry, MATCH, staged incomplete-history INCONCLUSIVE path.
+- Earlier attempts: receipt storage wiped by `.env` (fixed); Playwright 5s recheck timeout on Helius (raised); transient `EVALUATION_UNAVAILABLE` 503 (retried).
+
 ## Next action
 
-CP-06: Resume the existing partial buffer through a devnet RPC with enough write capacity, verify finalized deployment, then deploy the target and run the signed rehearsal. Public devnet archive sampling passed. Recheck coverage if using a different RPC endpoint. CP-07: finish the clean-checkout release and demo rehearsal. PostgreSQL deployment cutover requires a non-test target. Keep transactions staged or local until the live signatures and cluster are verified.
+CP-07: clean-checkout release candidate, fixture manifest, and demo handoff. Keep Helius keys out of git. PostgreSQL deployment cutover still needs a non-test target if claimed.

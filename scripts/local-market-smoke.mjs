@@ -17,15 +17,26 @@ const operator = Keypair.fromSecretKey(Uint8Array.from(JSON.parse(readFileSync(a
 const connection = new Connection(args.rpc, "finalized");
 
 async function post(path, body, status = 200) {
-  const response = await fetch(args.app + path, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(35_000),
-  });
-  const result = await response.json();
-  assert.equal(response.status, status, JSON.stringify(result));
-  return result;
+  const retries = Number(process.env.RD_RPC_RETRIES || "1");
+  let last;
+  for (let attempt = 1; attempt <= retries; attempt += 1) {
+    const response = await fetch(args.app + path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: AbortSignal.timeout(Number(process.env.RD_HTTP_TIMEOUT_MS || "90000")),
+    });
+    const result = await response.json();
+    last = { response, result };
+    if (response.status === status) return result;
+    const transient =
+      response.status === 503 &&
+      (result?.code === "EVALUATION_UNAVAILABLE" || result?.code === "RPC_UNAVAILABLE");
+    if (!transient || attempt === retries) break;
+    await new Promise((resolve) => setTimeout(resolve, attempt * 2_000));
+  }
+  assert.equal(last.response.status, status, JSON.stringify(last.result));
+  return last.result;
 }
 
 async function signAndFinalize(built) {
@@ -41,13 +52,16 @@ async function signAndFinalize(built) {
 
 const slot = BigInt(await connection.getSlot());
 const upgradeSo = process.env.RD_UPGRADE_SO;
-const openingSlot = slot + 20n;
-const endSlot = openingSlot + (upgradeSo ? 80n : 8n);
+const openingDelay = BigInt(process.env.RD_OPENING_DELAY_SLOTS || "20");
+const windowSlots = BigInt(process.env.RD_WINDOW_SLOTS || (upgradeSo ? "80" : "8"));
+const openingSlot = slot + openingDelay;
+const endSlot = openingSlot + windowSlots;
 const expectedVerdict = upgradeSo ? "YES" : "NO";
+const marketId = process.env.RD_MARKET_ID || "1";
 const signer = operator.publicKey.toBase58();
 const built = await post("/api/markets/create-tx", {
   operator: signer, resolver: signer, targetProgram: args.target, targetProgramdata: args.programdata,
-  marketId: "1", startSlot: openingSlot.toString(), endSlot: endSlot.toString(),
+  marketId, startSlot: openingSlot.toString(), endSlot: endSlot.toString(),
 });
 const anchorSignature = await signAndFinalize(built);
 console.log("Finalized create_market", anchorSignature);
@@ -55,7 +69,7 @@ const { rule } = built;
 const pending = await post("/api/verify/evaluate", { rule, anchorSignature });
 assert.equal(pending.evaluation.verdict, "PENDING");
 
-const deadline = Date.now() + 90_000;
+const deadline = Date.now() + Number(process.env.RD_WAIT_DEADLINE_MS || "90000");
 async function waitPast(target, commitment) {
   while (BigInt(await connection.getSlot(commitment)) <= target) {
     assert.ok(Date.now() < deadline, "Validator did not reach the expected slot");
@@ -67,13 +81,13 @@ function upgrade() {
     "--url", args.rpc, "--keypair", args.operator, "--output", "json",
     "program", "deploy", "--program-id", args.target,
     "--upgrade-authority", args.operator, upgradeSo,
-  ], { encoding: "utf8", timeout: 60_000 });
+  ], { encoding: "utf8", timeout: Number(process.env.RD_UPGRADE_TIMEOUT_MS || "60000") });
   if (output.error) throw output.error;
   if (output.status !== 0) {
     const reason = output.stderr.includes("sbpf_version required")
       ? "The validator rejected the upgrade ELF's SBPF version"
       : "Solana CLI could not finalize the upgrade";
-    throw new Error(reason);
+    throw new Error(`${reason}: ${(output.stderr || output.stdout || "").slice(0, 400)}`);
   }
   return JSON.parse(output.stdout).signature;
 }

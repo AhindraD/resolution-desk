@@ -23,9 +23,14 @@ test("wallet-free visitor retries and rechecks finalized settlement", async ({ p
   await recheck.press("Enter");
   await expect(page.getByRole("alert").filter({ hasText: "Simulated RPC unavailable" })).toBeVisible();
   await page.getByRole("button", { name: "Retry verification" }).click();
-  await expect(page.getByText(new RegExp(`${process.env.RD_LIVE_RECEIPT_VERDICT ?? "NO"} at finalized slot`))).toBeVisible();
-  await expect(page.getByRole("region", { name: "Finalized evidence and settlement" }).getByRole("status").filter({ hasText: /^MATCH$/ })).toBeVisible();
-  await expect(page.getByText("receipt digest MATCH", { exact: true })).toBeVisible();
+  const recheckTimeout = Number(process.env.RD_LIVE_RECHECK_TIMEOUT_MS || "60000");
+  await expect(
+    page.getByText(new RegExp(`${process.env.RD_LIVE_RECEIPT_VERDICT ?? "NO"} at finalized slot`)),
+  ).toBeVisible({ timeout: recheckTimeout });
+  await expect(
+    page.getByRole("region", { name: "Finalized evidence and settlement" }).getByRole("status").filter({ hasText: /^MATCH$/ }),
+  ).toBeVisible({ timeout: recheckTimeout });
+  await expect(page.getByText("receipt digest MATCH", { exact: true })).toBeVisible({ timeout: recheckTimeout });
 
   const screenshot = test.info().outputPath("rechecked-receipt.png");
   await page.screenshot({ path: screenshot });
@@ -42,8 +47,10 @@ test("wallet-free visitor retries and rechecks finalized settlement", async ({ p
       await route.fulfill({ response, json: body });
     }, { times: 1 });
     await page.getByRole("button", { name: "Recheck finalized evidence" }).click();
-    await expect(page.getByText(/INCONCLUSIVE at finalized slot/)).toBeVisible();
-    await expect(page.getByRole("status").filter({ hasText: /^UNVERIFIABLE$/ })).toBeVisible();
+    await expect(page.getByText(/INCONCLUSIVE at finalized slot/)).toBeVisible({ timeout: recheckTimeout });
+    await expect(page.getByRole("status").filter({ hasText: /^UNVERIFIABLE$/ })).toBeVisible({
+      timeout: recheckTimeout,
+    });
   }
 
   await page.reload();

@@ -162,6 +162,8 @@ Run `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` from a shell with the int
 
 For the signed run, use an owner-authorized, funded devnet signer and explicit deployment keypair references. Verify their public identities and devnet balances before building transactions. Deploy the Resolution Desk program at the ID in `Anchor.toml` and deploy a separate Loader-v3 target under the designated test upgrade authority. Check both finalized accounts, capture the target ProgramData address, and rerun preflight. Anchor before S, finalize an upgrade in (S,C], wait for cutoff, finalize a second upgrade, then publish and settle against the receipt digest. Record the cluster identity, slot bounds, all four finalized signatures, and the wallet-free browser recheck. Keep release-candidate and mainnet evidence separate from this devnet run.
 
+Opt-in helper: with Desk and smoke-target already deployed and `SOLANA_RPC_URL` set in the ignored root `.env` (Helius or equivalent), run `pnpm test:devnet-smoke`. It preserves disposable Postgres credentials across `.env` load, uses a public `NEXT_PUBLIC_SOLANA_RPC_URL`, and records artifacts under `test-output/devnet-market.*`. Do not put API keys in `NEXT_PUBLIC_*` or commit `.env`.
+
 ### Fund and deploy the devnet rehearsal programs
 
 Use a dedicated devnet-only payer and upgrade authority. Keep its keypair outside the repository. Fund only its public address with test SOL. The Solana Foundation web faucet is at <https://faucet.solana.com/>. The public RPC faucet can reject CLI airdrops.
@@ -189,3 +191,5 @@ done
 ```
 
 Wait for each deployment to finalize before recording the ProgramData addresses and opening a market. If a deployment returns an ambiguous result, inspect the program account and known signature before retrying. Re-run `SOLANA_CLUSTER=devnet pnpm test:devnet-preflight` once the market program is finalized.
+
+Public `api.devnet.solana.com` can rate-limit Loader-v3 buffer writes (`HTTP 429`, `Max retries exceeded`). Prefer a keyed write-capable endpoint in `SOLANA_RPC_URL` for the deploy path. A partial buffer remains reusable: keep the same buffer keypair, compare the on-chain ELF prefix against `test-output/sbpf-v3/resolution_desk.so`, and resume with `solana program deploy --buffer … --use-rpc`. The helper `test-output/cp06-resume-loop.sh` paces resume attempts and records buffer progress under `test-output/devnet-resume.*`. Do not close or recreate the buffer while the matching ELF prefix is intact.
