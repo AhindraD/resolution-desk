@@ -77,11 +77,18 @@ async function waitPast(target, commitment) {
   }
 }
 function upgrade() {
-  const output = spawnSync("solana", [
+  const httpsRpc = /^https:/i.test(args.rpc);
+  const cliArgs = [
     "--url", args.rpc, "--keypair", args.operator, "--output", "json",
     "program", "deploy", "--program-id", args.target,
-    "--upgrade-authority", args.operator, upgradeSo,
-  ], { encoding: "utf8", timeout: Number(process.env.RD_UPGRADE_TIMEOUT_MS || "60000") });
+    "--upgrade-authority", args.operator,
+  ];
+  if (httpsRpc || process.env.RD_UPGRADE_USE_RPC === "1") cliArgs.push("--use-rpc");
+  cliArgs.push(upgradeSo);
+  const output = spawnSync("solana", cliArgs, {
+    encoding: "utf8",
+    timeout: Number(process.env.RD_UPGRADE_TIMEOUT_MS || (httpsRpc ? "420000" : "60000")),
+  });
   if (output.error) throw output.error;
   if (output.status !== 0) {
     const reason = output.stderr.includes("sbpf_version required")
