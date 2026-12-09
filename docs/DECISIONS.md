@@ -186,3 +186,9 @@ The pinned Agave 4.1.2 validator rejected the v0 upgrade payload during simulati
 - Keep publication idempotent by digest and use an insert-only runtime role with public reads through the app. Use separate migration credentials and keep both URLs server-side. Solana retains the commitment and settlement records.
 - A read-only legacy import preserves existing receipt URLs. The migration applies only to receipt persistence. Demo fixtures continue to open without PostgreSQL.
 - Integration and browser checks provision disposable PostgreSQL 18.7 with restricted runtime privileges. The migration was generated with Drizzle Kit 0.31.11, using Drizzle ORM 0.45.4 and postgres.js 3.4.10.
+
+## Transitive dependency advisory fixes
+
+- Override Jayson only under the Solana web3.js v1 client. Jayson 5.1.0 retains the browser client import used by web3.js and drops the vulnerable stream-json and uuid 8 dependencies.
+- Override uuid only under the two Solflare SDK packages, using the advisory-patched 11.1.1 release. The existing rpc-websockets uuid 14 dependency is already patched.
+- Override esbuild only under the legacy Drizzle loader helper, using the existing 0.25.12 version. Keep the build, wallet, and migration entry points on their existing direct dependency versions.

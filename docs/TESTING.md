@@ -54,6 +54,10 @@ nvm use 24.23.0
 4. `pnpm exec playwright install chromium` + browser suite — CP-05.
 5. Opt-in authorized devnet rehearsal — CP-06.
 
+## Dependency advisory checks
+
+Run `pnpm install --frozen-lockfile --strict-peer-dependencies` and `pnpm audit --audit-level moderate` with the pinned Node and pnpm versions. When changing the advisory overrides, rerun the production build, the PostgreSQL integration suite, and `RD_TEST_BROWSER_OPERATOR=1 pnpm test:local-smoke` with a local-cluster build. This exercises the Drizzle loader and the Solana client in the browser.
+
 ## Network distinctions
 
 | Mode | Use |

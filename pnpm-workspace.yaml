@@ -9,6 +9,14 @@ peerDependencyRules:
   allowedVersions:
     eslint: "10"
 
+# The Solana client still resolves Jayson 4, which pulls in vulnerable
+# uuid and stream-json versions. Jayson 5 retains its browser client entry.
+overrides:
+  "@solana/web3.js>jayson": "5.1.0"
+  "@solflare-wallet/metamask-sdk>uuid": "11.1.1"
+  "@solflare-wallet/sdk>uuid": "11.1.1"
+  "@esbuild-kit/core-utils>esbuild": "0.25.12"
+
 # Node 24 and ws have JavaScript fallbacks for both optional native add-ons.
 allowBuilds:
   bufferutil: false

@@ -448,6 +448,14 @@
 - PASS: Direct Neon inspection verified the migrated receipt table and the restored receipt digest. FAIL for production lookup: `GET /api/receipts/<demo-manifest-digest>` returned HTTP 503, `RECEIPT_STORAGE_UNAVAILABLE`, while `/api/health` returned HTTP 200. The initial capture attempt for the real receipt could not reach its content. The README captures the staged receipt and links to the evidence manifest for finalized devnet history.
 - Updated the README, architecture, specs, testing guide, and demo manifest to reflect the hosted deployment and remaining checks.
 
+### Dependency advisory cleanup
+
+- Status: `VERIFIED`. Requirement: RD-06.
+- Baseline audit reported five moderate advisories. Scoped overrides update Jayson to 5.1.0, remove stream-json, update Solflare's uuid to 11.1.1, and update the legacy Drizzle helper to esbuild 0.25.12.
+- Initial `pnpm install --strict-peer-dependencies` regenerated the graph and exited 1 on preexisting Solana codec TypeScript peer ranges. The locked graph passed `pnpm install --frozen-lockfile --strict-peer-dependencies` in the main checkout and the same command with `--offline` in a fresh archived checkout.
+- PASS (exit 0): `pnpm audit --audit-level moderate` (zero known vulnerabilities), `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70), `pnpm test:integration` (2 with PostgreSQL migration), `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build`, and `CI=1 RD_PLAYWRIGHT_PORT=3144 pnpm test:e2e` (7 passed, 2 live tests gated).
+- PASS (exit 0): `RD_TEST_BROWSER_OPERATOR=1 RD_PLAYWRIGHT_PORT=3145 pnpm test:local-smoke`. The local validator settled a market, and both the injected-wallet operator and wallet-free visitor Chromium checks passed. Evidence: `test-output/local-market.ESVXjP`.
+
 ## Next action
 
 Verify the production receipt-store connection and rerun the wallet-free devnet recheck on Vercel. Then rehearse operator signing with a physical browser wallet. The devnet and local baseline checkpoint track is complete.
