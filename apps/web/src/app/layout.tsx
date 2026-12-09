@@ -23,10 +23,47 @@ const jetbrains = JetBrains_Mono({
   display: "swap",
 });
 
+const siteDescription =
+  "Independently checkable Solana prediction-market outcomes and settlement receipts.";
+
+const siteUrl = (() => {
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (fromEnv) return fromEnv.replace(/\/$/, "");
+  const vercel = process.env.VERCEL_URL?.trim();
+  if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
+  return "https://resolution-desk-defi.vercel.app";
+})();
+
 export const metadata: Metadata = {
-  title: "Resolution Desk",
-  description:
-    "Independently checkable Solana prediction-market outcomes and settlement receipts.",
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: "Resolution Desk",
+    template: "%s · Resolution Desk",
+  },
+  description: siteDescription,
+  applicationName: "Resolution Desk",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: "/",
+    siteName: "Resolution Desk",
+    title: "Resolution Desk — Check what settled",
+    description: siteDescription,
+    images: [
+      {
+        url: "/og.png",
+        width: 1200,
+        height: 630,
+        alt: "Resolution Desk. Graphite Evidence and Settlement plates meet at a glowing seam.",
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Resolution Desk — Check what settled",
+    description: siteDescription,
+    images: ["/og.png"],
+  },
 };
 
 const fontVars = {

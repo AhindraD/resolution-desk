@@ -456,6 +456,20 @@
 - PASS (exit 0): `pnpm audit --audit-level moderate` (zero known vulnerabilities), `pnpm lint`, `pnpm typecheck`, `pnpm test:unit` (70), `pnpm test:integration` (2 with PostgreSQL migration), `NEXT_PUBLIC_SOLANA_CLUSTER=local pnpm build`, and `CI=1 RD_PLAYWRIGHT_PORT=3144 pnpm test:e2e` (7 passed, 2 live tests gated).
 - PASS (exit 0): `RD_TEST_BROWSER_OPERATOR=1 RD_PLAYWRIGHT_PORT=3145 pnpm test:local-smoke`. The local validator settled a market, and both the injected-wallet operator and wallet-free visitor Chromium checks passed. Evidence: `test-output/local-market.ESVXjP`.
 
+### Social link preview metadata
+
+- Status: `VERIFIED` for local typecheck. Live X/Twitter unfurl pending redeploy.
+- Requirement IDs: `RD-05` (shareable demo surface)
+- Changed files:
+  - `apps/web/src/app/layout.tsx` — `metadataBase`, Open Graph, Twitter `summary_large_image`
+  - `apps/web/public/og.png` — 1200×630 preview from settlement-comparator cover
+  - `.env.example` — `NEXT_PUBLIC_SITE_URL`
+- Exact commands, exit codes, test counts:
+  - `ffmpeg` crop/scale cover → `apps/web/public/og.png` — PASS
+  - `pnpm --filter @resolution-desk/web typecheck` — PASS (exit 0)
+- Browser or live checks: NOT RUN until Vercel redeploy. After deploy, confirm `/og.png` and `og:*` / `twitter:*` meta tags, then refresh the X card cache with a fresh post or card validator.
+- Next action: Redeploy the web app, then verify the production receipt-store connection and wallet-free remotes as before.
+
 ## Next action
 
-Verify the production receipt-store connection and rerun the wallet-free devnet recheck on Vercel. Then rehearse operator signing with a physical browser wallet. The devnet and local baseline checkpoint track is complete.
+Redeploy so X can unfurl `https://resolution-desk-defi.vercel.app/`. Then verify the production receipt-store connection and rerun the wallet-free devnet recheck on Vercel. The local baseline checkpoint track remains complete.
