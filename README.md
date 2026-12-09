@@ -12,6 +12,12 @@
 
 Resolution Desk gives Solana prediction markets a public receipt anyone can open and re-run without a wallet. The receipt shows the rule committed before trading, the verdict derived from finalized chain evidence, and the outcome the authorized resolver actually recorded.
 
+## Technical demo
+
+[![Watch the Resolution Desk technical demo on YouTube](docs/assets/yt-thubnail-resolution-desk-2.jpg)](https://youtu.be/Gm30Ug81-js)
+
+[Watch on YouTube](https://youtu.be/Gm30Ug81-js) · [Download the MP4](docs/demos/resolution-desk-lifecycle-v2.mp4)
+
 ## Live preview
 
 [Open Resolution Desk](https://resolution-desk-defi.vercel.app/) · [Staged mismatch](https://resolution-desk-defi.vercel.app/r/demo-mismatch) · [Matching example](https://resolution-desk-defi.vercel.app/r/demo)
