@@ -27,10 +27,24 @@ const siteDescription =
   "Independently checkable Solana prediction-market outcomes and settlement receipts.";
 
 const siteUrl = (() => {
-  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL?.trim();
-  if (fromEnv) return fromEnv.replace(/\/$/, "");
-  const vercel = process.env.VERCEL_URL?.trim();
-  if (vercel) return `https://${vercel.replace(/\/$/, "")}`;
+  const normalize = (value: string) => {
+    const trimmed = value.trim().replace(/\/$/, "");
+    if (!trimmed) return null;
+    return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  };
+
+  // Prefer an explicit public origin. Never prefer VERCEL_URL here: that is the
+  // per-deploy hostname and breaks X cards when people share the production alias.
+  const fromEnv = process.env.NEXT_PUBLIC_SITE_URL
+    ? normalize(process.env.NEXT_PUBLIC_SITE_URL)
+    : null;
+  if (fromEnv) return fromEnv;
+
+  const production = process.env.VERCEL_PROJECT_PRODUCTION_URL
+    ? normalize(process.env.VERCEL_PROJECT_PRODUCTION_URL)
+    : null;
+  if (process.env.VERCEL_ENV === "production" && production) return production;
+
   return "https://resolution-desk-defi.vercel.app";
 })();
 
